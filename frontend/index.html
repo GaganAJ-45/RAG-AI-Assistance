@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Knowledge Assistant dashboard">
+    <title>Knowledge Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+    <section class="auth-shell" id="auth-shell" aria-label="Authentication">
+        <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><i data-lucide="layers-3"></i></span><span>Knowledge Assistant</span></div>
+        <div class="auth-card">
+            <div class="auth-heading">
+                <p class="eyebrow">Personal knowledge space</p>
+                <h1 data-auth-title>Welcome back</h1>
+                <p data-auth-subtitle>Sign in to continue exploring your knowledge.</p>
+            </div>
+
+            <form class="auth-form" data-login-form novalidate>
+                <div class="form-field">
+                    <label for="login-email">Email address</label>
+                    <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+                    <span class="field-error" data-error-for="login-email"></span>
+                </div>
+                <div class="form-field">
+                    <label for="login-password">Password</label>
+                    <div class="password-field">
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+                        <button class="password-toggle" type="button" aria-label="Show password" data-password-toggle="login-password"><i data-lucide="eye" aria-hidden="true"></i></button>
+                    </div>
+                    <span class="field-error" data-error-for="login-password"></span>
+                </div>
+                <button class="button auth-submit" type="submit" data-login-submit><span>Sign in</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                <p class="auth-message" role="alert" data-login-message></p>
+                <p class="auth-switch">Don't have an account? <button type="button" data-show-register>Create one</button></p>
+            </form>
+
+            <form class="auth-form" data-register-form novalidate hidden>
+                <div class="form-field">
+                    <label for="register-name">Full name</label>
+                    <input id="register-name" name="full_name" type="text" autocomplete="name" minlength="1" maxlength="150" required placeholder="Your full name">
+                    <span class="field-error" data-error-for="register-name"></span>
+                </div>
+                <div class="form-field">
+                    <label for="register-email">Email address</label>
+                    <input id="register-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+                    <span class="field-error" data-error-for="register-email"></span>
+                </div>
+                <div class="form-field">
+                    <label for="register-password">Password</label>
+                    <div class="password-field">
+                        <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+                        <button class="password-toggle" type="button" aria-label="Show password" data-password-toggle="register-password"><i data-lucide="eye" aria-hidden="true"></i></button>
+                    </div>
+                    <span class="field-hint">Use 8+ characters with upper/lowercase letters and a number.</span>
+                    <span class="field-error" data-error-for="register-password"></span>
+                </div>
+                <div class="form-field">
+                    <label for="register-confirm-password">Confirm password</label>
+                    <div class="password-field">
+                        <input id="register-confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required placeholder="Re-enter your password">
+                        <button class="password-toggle" type="button" aria-label="Show password" data-password-toggle="register-confirm-password"><i data-lucide="eye" aria-hidden="true"></i></button>
+                    </div>
+                    <span class="field-error" data-error-for="register-confirm-password"></span>
+                </div>
+                <button class="button auth-submit" type="submit" data-register-submit><span>Create account</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                <p class="auth-message" role="alert" data-register-message></p>
+                <p class="auth-switch">Already have an account? <button type="button" data-show-login>Sign in</button></p>
+            </form>
+        </div>
+        <p class="auth-footer">A calm place for everything you want to remember.</p>
+    </section>
+
+    <div class="app-shell" id="app-shell" hidden>
+        <div class="sidebar-backdrop" data-sidebar-close></div>
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+            <div class="sidebar-top">
+                <a class="brand" href="/" aria-label="Knowledge Assistant home">
+                    <span class="brand-mark" aria-hidden="true"><i data-lucide="layers-3"></i></span>
+                    <span class="brand-name">Knowledge Assistant</span>
+                </a>
+                <button class="icon-button sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" data-sidebar-toggle>
+                    <i data-lucide="panel-left-close" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <nav class="nav-groups">
+                <div class="nav-group">
+                    <p class="nav-label">Main</p>
+                    <a class="nav-item is-active" href="#dashboard" data-nav-item="dashboard"><i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span></a>
+                    <a class="nav-item" href="#chat" data-nav-item="chat"><i data-lucide="message-square-plus" aria-hidden="true"></i><span>New Chat</span></a>
+                    <a class="nav-item" href="#history" data-nav-item="history"><i data-lucide="history" aria-hidden="true"></i><span>Chat History</span></a>
+                </div>
+                <div class="nav-group">
+                    <p class="nav-label">Knowledge</p>
+                    <a class="nav-item" href="#workspaces" data-nav-item="workspaces"><i data-lucide="library" aria-hidden="true"></i><span>Workspaces</span></a>
+                    <a class="nav-item" href="#documents" data-nav-item="documents"><i data-lucide="file-text" aria-hidden="true"></i><span>Documents</span></a>
+                    <a class="nav-item" href="#search" data-nav-item="search"><i data-lucide="search" aria-hidden="true"></i><span>Search</span></a>
+                </div>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="nav-group">
+                    <p class="nav-label">Account</p>
+                    <a class="nav-item" href="#settings" data-nav-item="settings"><i data-lucide="settings-2" aria-hidden="true"></i><span>Settings</span></a>
+                    <a class="nav-item" href="#help" data-nav-item="help"><i data-lucide="circle-help" aria-hidden="true"></i><span>Help</span></a>
+                </div>
+                <div class="profile-card">
+                    <div class="profile-avatar" aria-hidden="true">KA</div>
+                    <div class="profile-copy">
+                        <span class="profile-name" data-user-name>Your profile</span>
+                        <span class="profile-status" data-user-email>Authenticated account</span>
+                    </div>
+                    <button class="icon-button" type="button" aria-label="Log out" title="Log out" data-logout><i data-lucide="log-out" aria-hidden="true"></i></button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="mobile-header">
+                <button class="icon-button" type="button" aria-label="Open navigation" aria-expanded="false" data-mobile-menu><i data-lucide="menu" aria-hidden="true"></i></button>
+                <span class="mobile-brand">Knowledge Assistant</span>
+                <span class="mobile-header-spacer"></span>
+            </header>
+
+            <div class="content-wrap" id="dashboard">
+                <section class="welcome-section" aria-labelledby="welcome-heading">
+                    <div>
+                        <p class="eyebrow">Your knowledge space</p>
+                        <h1 id="welcome-heading">Your knowledge, all in one place.</h1>
+                        <p class="welcome-copy">Create workspaces, organise your documents and explore your knowledge with AI.</p>
+                    </div>
+                    <div class="welcome-orb" aria-hidden="true"><i data-lucide="sparkles"></i></div>
+                </section>
+
+                <div class="dashboard-grid">
+                    <section class="panel workspace-panel" id="workspaces" aria-labelledby="workspace-heading">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">Knowledge bases</p>
+                                <h2 id="workspace-heading">Your workspaces</h2>
+                            </div>
+                            <button class="button button-primary" type="button" disabled title="Workspace creation will be available in a later stage"><i data-lucide="plus" aria-hidden="true"></i><span>New workspace</span></button>
+                        </div>
+                        <div class="empty-state">
+                            <div class="empty-icon"><i data-lucide="folder-plus" aria-hidden="true"></i></div>
+                            <h3>You haven't created any workspaces yet.</h3>
+                            <p>Create a workspace to start organising your knowledge.</p>
+                            <span class="status-note"><i data-lucide="info" aria-hidden="true"></i> Workspace creation is coming in the next stage.</span>
+                        </div>
+                    </section>
+
+                    <section class="panel activity-panel" aria-labelledby="activity-heading">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">Your timeline</p>
+                                <h2 id="activity-heading">Recent activity</h2>
+                            </div>
+                            <i class="panel-heading-icon" data-lucide="clock-3" aria-hidden="true"></i>
+                        </div>
+                        <div class="compact-empty">
+                            <i data-lucide="inbox" aria-hidden="true"></i>
+                            <p>Your recent activity will appear here.</p>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="chat-layout" id="chat" aria-labelledby="chat-heading">
+                    <div class="chat-intro">
+                        <p class="eyebrow">Explore your knowledge</p>
+                        <h2 id="chat-heading">Start a conversation</h2>
+                        <p>Ask questions about your documents and knowledge bases. Your AI assistant will help you find relevant information.</p>
+                    </div>
+                    <div class="chat-card">
+                        <div class="chat-empty-state">
+                            <div class="chat-icon"><i data-lucide="message-circle" aria-hidden="true"></i></div>
+                            <h3>Hello! What would you like to explore today?</h3>
+                            <p>Choose a starting point below or write your own question.</p>
+                        </div>
+                        <div class="suggestion-grid" aria-label="Suggested questions">
+                            <button class="suggestion-card" type="button" data-question="What can I learn from my knowledge base?"><span>Discover your knowledge</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                            <button class="suggestion-card" type="button" data-question="How should I organise my documents?"><span>Organise your documents</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                            <button class="suggestion-card" type="button" data-question="Summarise a document in my workspace."><span>Summarise a document</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                        </div>
+                        <form class="composer" data-composer>
+                            <label class="sr-only" for="question-input">Ask a question</label>
+                            <textarea id="question-input" rows="1" placeholder="Ask a question about your knowledge..." data-question-input></textarea>
+                            <button class="send-button" type="submit" aria-label="Send question" disabled data-send-button><i data-lucide="arrow-up" aria-hidden="true"></i></button>
+                        </form>
+                        <p class="composer-note" data-composer-note>Chat responses will be available in a later stage.</p>
+                    </div>
+                </section>
+
+                <section class="starting-actions" aria-labelledby="actions-heading">
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">Next steps</p>
+                            <h2 id="actions-heading">Suggested starting actions</h2>
+                        </div>
+                    </div>
+                    <div class="action-grid">
+                        <button class="action-card" type="button" disabled title="Workspace creation will be available in a later stage"><span class="action-icon"><i data-lucide="folder-plus" aria-hidden="true"></i></span><span><strong>Create a workspace</strong><small>Bring related knowledge together.</small></span><i data-lucide="lock-keyhole" aria-hidden="true"></i></button>
+                        <button class="action-card" type="button" disabled title="Document uploads will be available in a later stage"><span class="action-icon"><i data-lucide="file-up" aria-hidden="true"></i></span><span><strong>Add your first document</strong><small>Upload reference material to explore.</small></span><i data-lucide="lock-keyhole" aria-hidden="true"></i></button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/assets/js/app.js"></script>
+</body>
+</html>

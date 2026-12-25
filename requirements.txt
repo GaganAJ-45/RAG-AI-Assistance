@@ -1,0 +1,64 @@
+# ==============================
+# FASTAPI BACKEND
+# ==============================
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+email-validator
+
+# ==============================
+# MYSQL DATABASE
+# ==============================
+sqlalchemy
+pymysql[rsa]
+alembic
+
+# ==============================
+# LLAMAINDEX
+# ==============================
+llama-index-core
+llama-index-readers-file
+llama-index-vector-stores-chroma
+llama-index-llms-google-genai
+llama-index-embeddings-google-genai
+
+# ==============================
+# VECTOR DATABASE
+# ==============================
+chromadb
+
+# ==============================
+# GEMINI INTEGRATION
+# ==============================
+google-genai
+
+# ==============================
+# DOCUMENT PROCESSING
+# ==============================
+pymupdf
+python-docx
+
+# ==============================
+# ENVIRONMENT VARIABLES
+# ==============================
+python-dotenv
+
+# ==============================
+# AUTHENTICATION & SECURITY
+# ==============================
+pyjwt[crypto]
+pwdlib[argon2]
+
+# ==============================
+# TESTING
+# ==============================
+pytest
+pytest-asyncio
+httpx
+pytest-cov
+
+# ==============================
+# CODE QUALITY
+# ==============================
+ruff
