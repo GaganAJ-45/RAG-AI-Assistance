@@ -88,6 +88,7 @@
                 </button>
             </div>
 
+            <div class="sidebar-navigation">
             <nav class="nav-groups">
                 <div class="nav-group">
                     <p class="nav-label">Main</p>
@@ -103,6 +104,13 @@
                 </div>
             </nav>
 
+            <section class="sidebar-history" data-sidebar-history hidden aria-labelledby="sidebar-history-heading">
+                <div class="sidebar-history-heading"><p class="nav-label" id="sidebar-history-heading">This workspace</p><button class="history-new-button" type="button" data-new-chat aria-label="Start a new chat" title="Start a new chat"><i data-lucide="plus" aria-hidden="true"></i></button></div>
+                <div class="conversation-history-list" data-conversation-history></div>
+                <p class="conversation-history-empty" data-conversation-history-empty>No saved conversations yet.</p>
+            </section>
+            </div>
+
             <div class="sidebar-bottom">
                 <div class="nav-group">
                     <p class="nav-label">Account</p>
@@ -110,7 +118,7 @@
                     <a class="nav-item" href="#help" data-nav-item="help"><i data-lucide="circle-help" aria-hidden="true"></i><span>Help</span></a>
                 </div>
                 <div class="profile-card">
-                    <div class="profile-avatar" aria-hidden="true">KA</div>
+                    <div class="profile-avatar" aria-hidden="true" data-profile-avatar>KA</div>
                     <div class="profile-copy">
                         <span class="profile-name" data-user-name>Your profile</span>
                         <span class="profile-status" data-user-email>Authenticated account</span>
@@ -137,6 +145,13 @@
                     <div class="welcome-orb" aria-hidden="true"><i data-lucide="sparkles"></i></div>
                 </section>
 
+                <section class="dashboard-stats" aria-label="Workspace summary">
+                    <article class="stat-card"><span>Workspaces</span><strong data-stat-workspaces>—</strong></article>
+                    <article class="stat-card"><span>Documents</span><strong data-stat-documents>—</strong></article>
+                    <article class="stat-card"><span>Conversations</span><strong data-stat-conversations>—</strong></article>
+                    <article class="stat-card"><span>Awaiting processing</span><strong data-stat-pending>—</strong></article>
+                </section>
+
                 <div class="dashboard-grid">
                     <section class="panel workspace-panel" id="workspaces" aria-labelledby="workspace-heading">
                         <div class="panel-heading">
@@ -144,14 +159,18 @@
                                 <p class="eyebrow">Knowledge bases</p>
                                 <h2 id="workspace-heading">Your workspaces</h2>
                             </div>
-                            <button class="button button-primary" type="button" disabled title="Workspace creation will be available in a later stage"><i data-lucide="plus" aria-hidden="true"></i><span>New workspace</span></button>
+                            <div class="workspace-heading-actions">
+                                <span class="count-badge" data-workspace-count>0 workspaces</span>
+                                <button class="button button-primary" type="button" data-open-workspace-modal><i data-lucide="plus" aria-hidden="true"></i><span>New workspace</span></button>
+                            </div>
                         </div>
-                        <div class="empty-state">
+                        <div class="empty-state" data-workspace-empty>
                             <div class="empty-icon"><i data-lucide="folder-plus" aria-hidden="true"></i></div>
-                            <h3>You haven't created any workspaces yet.</h3>
+                            <h3>You haven't created or joined any workspaces yet.</h3>
                             <p>Create a workspace to start organising your knowledge.</p>
-                            <span class="status-note"><i data-lucide="info" aria-hidden="true"></i> Workspace creation is coming in the next stage.</span>
+                            <button class="button button-secondary" type="button" data-open-workspace-modal>Create your first workspace</button>
                         </div>
+                        <div class="workspace-card-grid" data-workspace-list></div>
                     </section>
 
                     <section class="panel activity-panel" aria-labelledby="activity-heading">
@@ -162,38 +181,14 @@
                             </div>
                             <i class="panel-heading-icon" data-lucide="clock-3" aria-hidden="true"></i>
                         </div>
-                        <div class="compact-empty">
+                        <div class="activity-list" data-activity-list></div>
+                        <div class="compact-empty" data-activity-empty>
                             <i data-lucide="inbox" aria-hidden="true"></i>
-                            <p>Your recent activity will appear here.</p>
+                            <p>No recent activity yet.</p>
                         </div>
+                        <p class="auth-message" role="alert" data-activity-message></p>
                     </section>
                 </div>
-
-                <section class="chat-layout" id="chat" aria-labelledby="chat-heading">
-                    <div class="chat-intro">
-                        <p class="eyebrow">Explore your knowledge</p>
-                        <h2 id="chat-heading">Start a conversation</h2>
-                        <p>Ask questions about your documents and knowledge bases. Your AI assistant will help you find relevant information.</p>
-                    </div>
-                    <div class="chat-card">
-                        <div class="chat-empty-state">
-                            <div class="chat-icon"><i data-lucide="message-circle" aria-hidden="true"></i></div>
-                            <h3>Hello! What would you like to explore today?</h3>
-                            <p>Choose a starting point below or write your own question.</p>
-                        </div>
-                        <div class="suggestion-grid" aria-label="Suggested questions">
-                            <button class="suggestion-card" type="button" data-question="What can I learn from my knowledge base?"><span>Discover your knowledge</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-                            <button class="suggestion-card" type="button" data-question="How should I organise my documents?"><span>Organise your documents</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-                            <button class="suggestion-card" type="button" data-question="Summarise a document in my workspace."><span>Summarise a document</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
-                        </div>
-                        <form class="composer" data-composer>
-                            <label class="sr-only" for="question-input">Ask a question</label>
-                            <textarea id="question-input" rows="1" placeholder="Ask a question about your knowledge..." data-question-input></textarea>
-                            <button class="send-button" type="submit" aria-label="Send question" disabled data-send-button><i data-lucide="arrow-up" aria-hidden="true"></i></button>
-                        </form>
-                        <p class="composer-note" data-composer-note>Chat responses will be available in a later stage.</p>
-                    </div>
-                </section>
 
                 <section class="starting-actions" aria-labelledby="actions-heading">
                     <div class="panel-heading">
@@ -203,12 +198,161 @@
                         </div>
                     </div>
                     <div class="action-grid">
-                        <button class="action-card" type="button" disabled title="Workspace creation will be available in a later stage"><span class="action-icon"><i data-lucide="folder-plus" aria-hidden="true"></i></span><span><strong>Create a workspace</strong><small>Bring related knowledge together.</small></span><i data-lucide="lock-keyhole" aria-hidden="true"></i></button>
-                        <button class="action-card" type="button" disabled title="Document uploads will be available in a later stage"><span class="action-icon"><i data-lucide="file-up" aria-hidden="true"></i></span><span><strong>Add your first document</strong><small>Upload reference material to explore.</small></span><i data-lucide="lock-keyhole" aria-hidden="true"></i></button>
+                        <button class="action-card" type="button" data-open-workspace-modal><span class="action-icon"><i data-lucide="folder-plus" aria-hidden="true"></i></span><span><strong>Create a workspace</strong><small>Bring related knowledge together.</small></span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                        <button class="action-card" type="button" data-start-chat><span class="action-icon"><i data-lucide="message-square-plus" aria-hidden="true"></i></span><span><strong>Start a new chat</strong><small>Ask a grounded question in a workspace.</small></span><i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
             </div>
+
+            <section class="content-wrap top-level-view chat-page" data-top-view="chat" hidden aria-labelledby="global-chat-heading">
+                <div class="page-heading"><div><p class="eyebrow">Conversation</p><h1 id="global-chat-heading">New chat</h1><p>Ask questions grounded in the documents you are authorised to access.</p></div><button class="button button-secondary" type="button" data-new-chat><i data-lucide="plus" aria-hidden="true"></i> New chat</button></div>
+                <div class="chat-workspace-header"><label for="chat-workspace-selector">Workspace</label><select id="chat-workspace-selector" data-chat-workspace-selector aria-describedby="chat-workspace-help"></select><span id="chat-workspace-help" data-chat-workspace-help>Choose a workspace before asking a question.</span><a href="#workspaces" data-chat-workspace-create hidden>Go to Workspaces</a></div>
+                <div class="workspace-chat global-workspace-chat" data-workspace-chat>
+                    <div class="chat-panel-heading"><div><p class="eyebrow">Grounded conversation</p><h2 data-global-chat-title>Choose a workspace</h2><p>Answers use retrieved, indexed document chunks and include traceable sources.</p></div><i data-lucide="message-circle" aria-hidden="true"></i></div>
+                    <div class="chat-messages" data-chat-messages aria-live="polite" aria-label="Chat messages"><div class="chat-session-empty" data-chat-session-empty><i data-lucide="messages-square" aria-hidden="true"></i><h3>Select a workspace to begin</h3><p>Your first question will create a conversation.</p></div></div>
+                    <form class="workspace-chat-form" data-workspace-chat-form novalidate>
+                        <label class="sr-only" for="workspace-chat-query">Ask this workspace</label>
+                        <textarea id="workspace-chat-query" rows="2" maxlength="1000" placeholder="Ask a question about this workspace..." data-workspace-chat-query required disabled></textarea>
+                        <div class="workspace-chat-options"><label for="workspace-chat-documents">Documents <span class="optional">Optional</span></label><select id="workspace-chat-documents" multiple size="3" data-workspace-chat-documents aria-describedby="workspace-chat-documents-help" disabled></select><span id="workspace-chat-documents-help">Limit the answer to selected indexed documents. Hold Ctrl or Cmd to select multiple.</span><a class="chat-documents-link" href="#documents" data-chat-documents-link hidden>Open workspace documents</a></div>
+                        <div class="workspace-chat-actions"><span class="auth-message" role="alert" data-chat-message></span><button class="button button-primary" type="submit" data-chat-submit disabled><i data-lucide="arrow-up" aria-hidden="true"></i> Send question</button></div>
+                    </form>
+                    <p class="chat-session-note">Conversations are saved privately to your account within the selected workspace.</p>
+                </div>
+            </section>
+
+            <section class="content-wrap top-level-view history-page" data-top-view="history" hidden aria-labelledby="history-page-heading">
+                <div class="page-heading"><div><p class="eyebrow">Your conversations</p><h1 id="history-page-heading">Chat history</h1><p>Open a private conversation and continue where you left off.</p></div><button class="button button-primary" type="button" data-start-chat><i data-lucide="message-square-plus" aria-hidden="true"></i> New chat</button></div>
+                <div class="history-toolbar"><label class="search-field"><i data-lucide="search" aria-hidden="true"></i><span class="sr-only">Search conversations</span><input type="search" placeholder="Search conversation titles" data-history-search></label></div>
+                <div class="history-grid" data-global-history></div>
+                <div class="empty-state" data-global-history-empty hidden><div class="empty-icon"><i data-lucide="messages-square" aria-hidden="true"></i></div><h3>No conversations found.</h3><p>Start a chat in an authorised workspace to create your first conversation.</p></div>
+            </section>
+
+            <section class="content-wrap top-level-view settings-page" data-top-view="settings" hidden aria-labelledby="settings-heading">
+                <div class="page-heading"><div><p class="eyebrow">Account</p><h1 id="settings-heading">Settings</h1><p>Manage your local preferences and review account information.</p></div></div>
+                <div class="settings-layout"><nav class="settings-nav" aria-label="Settings sections"><a href="#settings-profile" data-settings-link="profile">Profile</a><a href="#settings-security" data-settings-link="security">Account &amp; security</a><a href="#settings-appearance" data-settings-link="appearance">Appearance</a><a href="#settings-chat" data-settings-link="chat">Chat preferences</a><a href="#settings-help" data-settings-link="help">Help &amp; about</a></nav><div class="settings-panels">
+                    <section class="settings-panel" id="settings-profile"><p class="eyebrow">Profile</p><h2>Your account</h2><div class="settings-detail-grid"><div><span>Full name</span><strong data-settings-name>—</strong></div><div><span>Email</span><strong data-settings-email>—</strong></div><div><span>Role</span><strong data-settings-role>—</strong></div><div><span>Account status</span><strong>Authenticated</strong></div></div></section>
+                    <section class="settings-panel" id="settings-security"><p class="eyebrow">Account &amp; security</p><h2>Keep your account secure</h2><p>Your session uses protected HttpOnly authentication cookies. Password changes are not enabled in this release.</p><button class="button button-secondary" type="button" data-settings-logout>Log out</button></section>
+                    <section class="settings-panel" id="settings-appearance"><p class="eyebrow">Appearance</p><h2>Choose a theme</h2><div class="theme-options" role="radiogroup" aria-label="Theme"><label><input type="radio" name="theme" value="system" data-theme-option> System default</label><label><input type="radio" name="theme" value="light" data-theme-option> Light</label><label><input type="radio" name="theme" value="dark" data-theme-option> Dark</label></div></section>
+                    <section class="settings-panel" id="settings-chat"><p class="eyebrow">Chat preferences</p><h2>Conversation behaviour</h2><div class="preference-list"><label><input type="checkbox" data-pref-sources checked> Show source references</label><label><input type="checkbox" data-pref-enter checked> Enter to send</label><label><input type="checkbox" data-pref-detailed> Prefer detailed responses</label></div></section>
+                    <section class="settings-panel" id="settings-help"><p class="eyebrow">Help &amp; about</p><h2>Knowledge Assistant</h2><p>Choose a workspace, upload supported documents, then use Search or Chat to explore indexed content. Conversation history is private to its creator.</p><p class="settings-version">Version 1.0 · Traditional workspace-scoped RAG</p></section>
+                </div></div>
+            </section>
+
+            <section class="content-wrap top-level-view help-page" data-top-view="help" hidden aria-labelledby="help-heading">
+                <div class="page-heading"><div><p class="eyebrow">Guidance</p><h1 id="help-heading">Help</h1><p>A short guide to getting useful, grounded answers.</p></div></div>
+                <div class="help-grid"><section class="panel"><p class="eyebrow">Getting started</p><h2>Create a knowledge space</h2><p>Create a workspace, upload PDF, DOCX or TXT files, and wait for processing and indexing to complete. Search and Chat only use documents from the selected workspace.</p></section><section class="panel"><p class="eyebrow">Conversations</p><h2>Ask follow-up questions</h2><p>New chats are saved after the first question. Open Chat History to continue a private conversation, rename it, or delete it.</p></section><section class="panel"><p class="eyebrow">Privacy</p><h2>Workspace boundaries matter</h2><p>Workspace membership controls access to knowledge. Conversation history is additionally restricted to the user who created it.</p></section></div>
+            </section>
+
+            <section class="content-wrap workspace-details-view" id="workspace-details-view" hidden aria-labelledby="workspace-details-heading">
+                <button class="back-link" type="button" data-workspace-back><i data-lucide="arrow-left" aria-hidden="true"></i> Back to workspaces</button>
+                <div class="details-header">
+                    <div>
+                        <p class="eyebrow">Workspace</p>
+                        <h1 id="workspace-details-heading" data-details-name>Workspace</h1>
+                        <p data-details-description></p>
+                    </div>
+                    <div class="details-actions">
+                        <button class="button button-primary" type="button" data-start-chat-workspace><i data-lucide="message-square-plus" aria-hidden="true"></i> Start a chat</button>
+                        <div data-owner-actions hidden>
+                        <button class="button button-secondary" type="button" data-edit-workspace><i data-lucide="pencil" aria-hidden="true"></i> Edit</button>
+                        <button class="button button-danger" type="button" data-delete-workspace><i data-lucide="trash-2" aria-hidden="true"></i> Delete</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="workspace-tabs" role="tablist" aria-label="Workspace sections">
+                    <button class="workspace-tab is-active" type="button" role="tab" aria-selected="true" data-workspace-tab="overview">Overview</button>
+                    <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace-tab="documents">Documents</button>
+                    <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace-tab="search">Search</button>
+                    <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace-tab="members">Members</button>
+                    <button class="workspace-tab" type="button" role="tab" aria-selected="false" data-workspace-tab="history">Chat history</button>
+                </div>
+                <div data-workspace-overview>
+                    <div class="details-stat-grid">
+                        <div class="detail-stat"><span>Owner</span><strong data-details-owner></strong></div>
+                        <div class="detail-stat"><span>Your role</span><strong data-details-role></strong></div>
+                        <div class="detail-stat"><span>Members</span><strong data-details-member-count></strong></div>
+                        <div class="detail-stat"><span>Created</span><strong data-details-created></strong></div>
+                    </div>
+                    <div class="details-grid">
+                        <section class="panel member-panel" aria-labelledby="members-heading">
+                            <div class="panel-heading">
+                                <div><p class="eyebrow">Access</p><h2 id="members-heading">Members</h2></div>
+                                <button class="button button-primary" type="button" data-open-member-modal hidden><i data-lucide="user-plus" aria-hidden="true"></i> Add member</button>
+                            </div>
+                            <div class="member-list" data-member-list></div>
+                        </section>
+                        <section class="panel future-panel" aria-labelledby="future-heading">
+                            <div class="panel-heading"><div><p class="eyebrow">Coming next</p><h2 id="future-heading">Knowledge</h2></div><i class="panel-heading-icon" data-lucide="sparkles" aria-hidden="true"></i></div>
+                            <div class="future-empty"><i data-lucide="sparkles" aria-hidden="true"></i><h3>Your knowledge is ready.</h3><p>Use Search to inspect relevant chunks or Chat to ask grounded questions with source references.</p><button class="button button-secondary" type="button" data-start-chat-workspace>Start a workspace conversation</button></div>
+                        </section>
+                    </div>
+                </div>
+                <div class="workspace-documents" data-workspace-documents hidden>
+                    <div class="documents-toolbar">
+                        <div><p class="eyebrow">Workspace files</p><h2>Documents <span class="count-badge" data-document-count>0 documents</span></h2></div>
+                        <button class="button button-primary" type="button" data-upload-documents><i data-lucide="upload" aria-hidden="true"></i> Upload documents</button>
+                    </div>
+                    <div class="document-filters">
+                        <label class="search-field"><i data-lucide="search" aria-hidden="true"></i><span class="sr-only">Search documents</span><input type="search" placeholder="Search by filename" data-document-search></label>
+                        <select aria-label="Filter by file type" data-document-type-filter><option value="">All types</option><option value="PDF">PDF</option><option value="DOCX">DOCX</option><option value="TXT">TXT</option></select>
+                        <select aria-label="Filter by processing status" data-document-status-filter><option value="">All statuses</option><option value="uploaded">Uploaded</option><option value="processing">Processing</option><option value="chunked">Chunked</option><option value="failed">Failed</option></select>
+                        <select aria-label="Sort documents" data-document-sort><option value="desc">Newest first</option><option value="asc">Oldest first</option></select>
+                    </div>
+                    <div class="upload-dropzone" data-upload-dropzone tabindex="0" role="button" aria-label="Choose documents to upload"><i data-lucide="cloud-upload" aria-hidden="true"></i><strong>Drop documents here or browse</strong><span>PDF, DOCX or TXT · Up to 20 MB per file · 10 files per selection</span><button class="button button-secondary" type="button" data-browse-documents>Browse files</button><input type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple hidden data-document-input></div>
+                    <div class="upload-queue" data-upload-queue></div>
+                    <div class="document-list" data-document-list></div>
+                    <div class="document-empty" data-document-empty><i data-lucide="file-stack" aria-hidden="true"></i><h3>No documents uploaded yet.</h3><p>Upload your first document to start building your knowledge base.</p><button class="button button-primary" type="button" data-upload-documents>Upload documents</button></div>
+                </div>
+                <div class="workspace-search" data-workspace-search hidden>
+                    <div class="search-panel-heading"><div><p class="eyebrow">Workspace search</p><h2>Find relevant knowledge</h2><p>Search indexed document chunks using a natural-language question.</p></div><i data-lucide="scan-search" aria-hidden="true"></i></div>
+                    <form class="semantic-search-form" data-semantic-search-form novalidate>
+                        <label for="semantic-search-query">Search query</label>
+                        <textarea id="semantic-search-query" rows="3" maxlength="1000" placeholder="What is the return policy?" data-semantic-search-query required></textarea>
+                        <div class="semantic-search-options">
+                            <label for="semantic-search-top-k">Results</label>
+                            <select id="semantic-search-top-k" data-semantic-search-top-k><option value="3">3</option><option value="5" selected>5</option><option value="10">10</option></select>
+                            <label for="semantic-search-documents">Documents <span class="optional">Optional</span></label>
+                            <select id="semantic-search-documents" multiple size="4" data-semantic-search-documents aria-describedby="semantic-search-documents-help"></select>
+                        </div>
+                        <span id="semantic-search-documents-help" class="search-help">Only successfully indexed documents are available for filtering. Hold Ctrl or Cmd to select multiple.</span>
+                        <div class="semantic-search-actions"><button class="button button-primary" type="submit" data-semantic-search-submit><i data-lucide="search" aria-hidden="true"></i> Search documents</button><span class="auth-message" role="alert" data-semantic-search-message></span></div>
+                    </form>
+                    <div class="search-results" data-search-results hidden></div>
+                    <div class="search-empty" data-search-empty><i data-lucide="search-x" aria-hidden="true"></i><h3>No relevant information found.</h3><p>Search results from indexed documents will appear here.</p></div>
+                </div>
+                <div class="workspace-history" data-workspace-history hidden>
+                    <div class="documents-toolbar"><div><p class="eyebrow">Workspace conversations</p><h2>Chat history</h2><p class="workspace-history-description">Private conversations you created in this workspace.</p></div><button class="button button-primary" type="button" data-start-chat-workspace><i data-lucide="message-square-plus" aria-hidden="true"></i> New chat</button></div>
+                    <div class="workspace-history-list" data-workspace-history-list></div>
+                    <div class="document-empty" data-workspace-history-empty hidden><i data-lucide="messages-square" aria-hidden="true"></i><h3>No conversations in this workspace yet.</h3><p>Start a chat to create the first conversation.</p><button class="button button-primary" type="button" data-start-chat-workspace>Start a workspace conversation</button></div>
+                </div>
+            </section>
         </main>
+    </div>
+
+    <div class="modal-backdrop" data-modal-backdrop hidden>
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="workspace-modal-title" data-workspace-modal hidden>
+            <div class="modal-heading"><div><p class="eyebrow">New knowledge base</p><h2 id="workspace-modal-title">Create a workspace</h2></div><button class="icon-button" type="button" aria-label="Close dialog" data-close-modal><i data-lucide="x" aria-hidden="true"></i></button></div>
+            <form class="modal-form" data-workspace-form novalidate>
+                <div class="form-field"><label for="workspace-name">Workspace name</label><input id="workspace-name" name="name" maxlength="100" required placeholder="e.g. Python Learning"><span class="field-error" data-workspace-error="name"></span></div>
+                <div class="form-field"><label for="workspace-description">Description <span class="optional">Optional</span></label><textarea id="workspace-description" name="description" maxlength="500" rows="4" placeholder="What will you keep here?"></textarea><span class="field-error" data-workspace-error="description"></span></div>
+                <div class="modal-actions"><button class="button button-secondary" type="button" data-close-modal>Cancel</button><button class="button button-primary" type="submit" data-workspace-submit>Create workspace</button></div>
+                <p class="auth-message" role="alert" data-workspace-message></p>
+            </form>
+        </section>
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="member-modal-title" data-member-modal hidden>
+            <div class="modal-heading"><div><p class="eyebrow">Workspace access</p><h2 id="member-modal-title">Add a member</h2></div><button class="icon-button" type="button" aria-label="Close dialog" data-close-modal><i data-lucide="x" aria-hidden="true"></i></button></div>
+            <form class="modal-form" data-member-form novalidate>
+                <div class="form-field"><label for="member-email">Registered user email</label><input id="member-email" name="email" type="email" required placeholder="member@example.com"><span class="field-error" data-member-error="email"></span></div>
+                <div class="form-field"><label for="member-role">Workspace role</label><select id="member-role" name="role"><option value="editor">Editor</option><option value="viewer">Viewer</option></select></div>
+                <div class="modal-actions"><button class="button button-secondary" type="button" data-close-modal>Cancel</button><button class="button button-primary" type="submit" data-member-submit>Add member</button></div>
+                <p class="auth-message" role="alert" data-member-message></p>
+            </form>
+        </section>
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="document-detail-title" data-document-detail-modal hidden>
+            <div class="modal-heading"><div><p class="eyebrow">Document details</p><h2 id="document-detail-title" data-document-detail-name>Document</h2></div><button class="icon-button" type="button" aria-label="Close dialog" data-close-modal><i data-lucide="x" aria-hidden="true"></i></button></div>
+            <div class="document-detail-grid"><div><span>Type</span><strong data-document-detail-type></strong></div><div><span>Size</span><strong data-document-detail-size></strong></div><div><span>Uploaded by</span><strong data-document-detail-uploader></strong></div><div><span>Uploaded</span><strong data-document-detail-date></strong></div><div><span>Text status</span><strong data-document-detail-status></strong></div><div><span>Text stage</span><strong data-document-detail-stage>—</strong></div><div><span>Chunks</span><strong data-document-detail-chunks>—</strong></div><div><span>Characters</span><strong data-document-detail-characters>—</strong></div><div><span>Index status</span><strong data-document-detail-indexing-status>—</strong></div><div><span>Index stage</span><strong data-document-detail-indexing-stage>—</strong></div><div><span>Indexed chunks</span><strong data-document-detail-indexed-chunks>—</strong></div><div><span>Embedding model</span><strong data-document-detail-embedding-model>—</strong></div><div><span>Embedding dimensions</span><strong data-document-detail-embedding-dimensions>—</strong></div></div>
+            <p class="document-detail-note" data-document-detail-note>Documents are extracted, embedded and available for workspace-scoped search and grounded chat.</p>
+        </section>
     </div>
 
     <script src="https://unpkg.com/lucide@latest"></script>

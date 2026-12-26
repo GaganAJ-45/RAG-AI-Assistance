@@ -1,39 +1,78 @@
-# Python environments and caches
+# =====================================
+# PYTHON ENVIRONMENTS AND CACHE
+# =====================================
+
 .venv/
 venv/
 env/
+
 __pycache__/
 *.py[cod]
 *$py.class
+
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.coverage
-htmlcov/
+.hypothesis/
+.tox/
+.nox/
 
-# Local configuration and secrets
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+
+# =====================================
+# LOCAL CONFIGURATION AND SECRETS
+# =====================================
+
 .env
 .env.*
 !.env.example
 
-# Private application data and local stores
-storage/uploads/
-storage/chroma_db/
+*.pem
+*.key
+
+
+# =====================================
+# USER DATA AND RUNTIME STORAGE
+# =====================================
+
+# All runtime storage
+storage/
+
+# Local databases
 *.db
 *.sqlite
 *.sqlite3
 
-# Temporary files and generated output
+
+# =====================================
+# TEMPORARY FILES AND GENERATED OUTPUT
+# =====================================
+
 tmp/
 temp/
+
 *.tmp
 *.log
+*.bak
+
 dist/
 build/
 *.egg-info/
 
-# IDE and OS files
+pip-wheel-metadata/
+
+
+# =====================================
+# IDE AND OPERATING SYSTEM FILES
+# =====================================
+
 .vscode/
 .idea/
+
 .DS_Store
 Thumbs.db
+desktop.ini

@@ -2,9 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
+from ...core.config import settings
+from ...core.rate_limit import enforce_rate_limit
 from ...core.security import clear_authentication_cookies, create_access_token
 from ...database.connection import get_db
 from ...models.user import User
@@ -35,9 +37,12 @@ CsrfCheck = Annotated[None, Depends(require_csrf)]
     status_code=status.HTTP_201_CREATED,
     summary="Register a normal user",
 )
-def register(payload: RegisterRequest, session: DatabaseSession) -> User:
+def register(payload: RegisterRequest, session: DatabaseSession, request: Request) -> User:
     """Register a user; public registration can never select the admin role."""
 
+    enforce_rate_limit(
+        request, bucket="register", limit=settings.registration_rate_limit_per_window
+    )
     try:
         return register_user(
             session,
@@ -57,9 +62,11 @@ def login(
     payload: LoginRequest,
     response: Response,
     session: DatabaseSession,
+    request: Request,
 ) -> LoginResponse:
     """Verify credentials and issue an HttpOnly JWT cookie."""
 
+    enforce_rate_limit(request, bucket="login", limit=settings.auth_rate_limit_per_window)
     try:
         user = authenticate_user(
             session,

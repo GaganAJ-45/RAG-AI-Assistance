@@ -1,11 +1,20 @@
 """User model used by authentication and future authorization features."""
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, Index, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database.base import Base
+
+if TYPE_CHECKING:
+    from .conversation import Conversation
+    from .document import Document
+    from .document_indexing_job import DocumentIndexingJob
+    from .document_processing_job import DocumentProcessingJob
+    from .workspace import Workspace
+    from .workspace_member import WorkspaceMember
 
 
 class User(Base):
@@ -37,4 +46,28 @@ class User(Base):
         nullable=False,
         server_default=func.now(),
         onupdate=func.now(),
+    )
+    workspaces: Mapped[list["Workspace"]] = relationship(
+        back_populates="owner",
+        foreign_keys="Workspace.owner_id",
+    )
+    workspace_memberships: Mapped[list["WorkspaceMember"]] = relationship(
+        back_populates="user",
+        foreign_keys="WorkspaceMember.user_id",
+    )
+    uploaded_documents: Mapped[list["Document"]] = relationship(
+        back_populates="uploader",
+        foreign_keys="Document.uploaded_by",
+    )
+    processing_jobs: Mapped[list["DocumentProcessingJob"]] = relationship(
+        back_populates="starter",
+        foreign_keys="DocumentProcessingJob.started_by",
+    )
+    indexing_jobs: Mapped[list["DocumentIndexingJob"]] = relationship(
+        back_populates="starter",
+        foreign_keys="DocumentIndexingJob.started_by",
+    )
+    conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="creator",
+        foreign_keys="Conversation.created_by",
     )
