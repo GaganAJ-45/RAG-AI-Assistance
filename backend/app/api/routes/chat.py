@@ -1,7 +1,6 @@
 """Workspace-scoped grounded chat endpoints."""
 
 import asyncio
-import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -34,7 +33,6 @@ from ...services.workspace_permission_service import (
 )
 from ..dependencies import get_current_user, require_csrf
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/workspaces/{workspace_id}", tags=["chat"])
 DatabaseSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
@@ -124,9 +122,4 @@ def chat(
     except SearchProviderError:
         raise HTTPException(
             status_code=503, detail="Workspace retrieval is temporarily unavailable."
-        ) from None
-    except Exception:
-        logger.exception("Unexpected workspace chat failure")
-        raise HTTPException(
-            status_code=500, detail="The chat request could not be completed."
         ) from None

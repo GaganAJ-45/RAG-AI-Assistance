@@ -154,8 +154,8 @@ def process_indexing_job(
         if document is None:
             return
         embedding_service = embedding_service or GeminiEmbeddingService()
-        chroma_service = chroma_service or configured_chroma_service()
         try:
+            chroma_service = chroma_service or configured_chroma_service()
             job.current_stage = "loading_chunks"
             session.commit()
             nodes = read_chunk_nodes(document)
@@ -215,9 +215,9 @@ def process_indexing_job(
                 description=f"Indexed document {document.original_filename}.",
             )
             session.commit()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - record unexpected provider failures safely
             code, message = _failure_details(error)
-            logger.exception("Document indexing job %s failed", job_id)
+            logger.error("Document indexing job %s failed code=%s", job_id, code)
             document.indexing_status = "failed"
             document.indexing_error = message[:1000]
             job.status = "failed"

@@ -13,13 +13,16 @@ class Settings(BaseSettings):
 
     application_name: str = "Knowledge Assistant"
     application_description: str = (
-        "A multi-purpose AI knowledge assistant foundation."
+        "Search workspace documents and ask questions with cited answers."
     )
     database_url: str | None = Field(default=None, repr=False)
     jwt_secret_key: str | None = Field(default=None, repr=False)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    cookie_samesite: str = "lax"
     environment: str = "development"
+    port: int = 8000
+    storage_backend: str = "local"
     upload_storage_root: str = "storage/uploads"
     processed_storage_root: str = "storage/processed"
     max_upload_size_mb: int = 20
@@ -54,10 +57,20 @@ class Settings(BaseSettings):
     registration_rate_limit_per_window: int = 5
     expensive_operation_rate_limit_per_window: int = 30
     cors_allowed_origins: str = ""
+    chroma_mode: str = "persistent"
+    chroma_http_host: str = "localhost"
+    chroma_http_port: int = 8000
+    chroma_http_ssl: bool = False
+    chroma_http_api_key: str | None = Field(default=None, repr=False)
+    s3_endpoint_url: str | None = Field(default=None, repr=False)
+    s3_bucket: str | None = None
+    s3_region: str = "auto"
+    s3_access_key_id: str | None = Field(default=None, repr=False)
+    s3_secret_access_key: str | None = Field(default=None, repr=False)
 
-    @field_validator("gemini_embedding_dimensions", mode="before")
+    @field_validator("gemini_embedding_dimensions", "retrieval_relevance_threshold", mode="before")
     @classmethod
-    def empty_embedding_dimensions_are_unset(cls, value: object) -> object:
+    def empty_optional_numbers_are_unset(cls, value: object) -> object:
         """Treat an empty optional environment value as unset."""
 
         return None if value is None or str(value).strip() == "" else value
@@ -66,6 +79,7 @@ class Settings(BaseSettings):
         env_file=PROJECT_ROOT / ".env",
         env_prefix="",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
 
@@ -89,14 +103,57 @@ def require_database_url() -> str:
     return settings.database_url
 
 
+def _missing_secret(value: str | None) -> bool:
+    return not value or not value.strip() or value.strip().lower().startswith(
+        ("replace_with_", "your_gemini_api_key", "mysql+pymysql://username:password@")
+    )
+
+
 def require_jwt_secret() -> str:
     """Return the JWT signing secret or a safe configuration error."""
 
-    if not settings.jwt_secret_key:
+    if _missing_secret(settings.jwt_secret_key):
         raise ConfigurationError(
             "Authentication is not configured. Set JWT_SECRET_KEY before logging in."
         )
     return settings.jwt_secret_key
+
+
+def validate_production_settings() -> None:
+    """Fail startup when production lacks credentials or durable storage settings."""
+
+    if settings.environment.lower() != "production":
+        return
+    missing = [
+        name
+        for name, value in (
+            ("DATABASE_URL", settings.database_url),
+            ("JWT_SECRET_KEY", settings.jwt_secret_key),
+            ("GOOGLE_API_KEY", settings.google_api_key),
+        )
+        if _missing_secret(value)
+    ]
+    if settings.storage_backend.lower() != "s3":
+        missing.append("STORAGE_BACKEND=s3")
+    if settings.storage_backend.lower() == "s3":
+        for name, value in (
+            ("S3_ENDPOINT_URL", settings.s3_endpoint_url),
+            ("S3_BUCKET", settings.s3_bucket),
+            ("S3_ACCESS_KEY_ID", settings.s3_access_key_id),
+            ("S3_SECRET_ACCESS_KEY", settings.s3_secret_access_key),
+        ):
+            if _missing_secret(value):
+                missing.append(name)
+    if settings.gemini_embedding_dimensions != 3072:
+        missing.append("GEMINI_EMBEDDING_DIMENSIONS=3072")
+    if settings.chroma_mode.lower() not in {"http", "server", "remote"}:
+        missing.append("CHROMA_MODE=http")
+    elif not settings.chroma_http_host:
+        missing.append("CHROMA_HTTP_HOST")
+    if missing:
+        raise ConfigurationError(
+            "Missing required production configuration: " + ", ".join(sorted(set(missing)))
+        )
 
 
 def get_upload_root() -> Path:

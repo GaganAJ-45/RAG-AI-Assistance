@@ -2,7 +2,7 @@
 
 from io import BytesIO
 
-import fitz
+import pymupdf
 from docx import Document as DocxDocument
 
 from backend.app.core.config import settings
@@ -36,7 +36,7 @@ class DeterministicEmbeddingModel:
 
 
 def pdf_bytes() -> bytes:
-    document = fitz.open()
+    document = pymupdf.open()
     page = document.new_page()
     page.insert_text((72, 72), "Returns are accepted within thirty days.")
     content = document.tobytes()

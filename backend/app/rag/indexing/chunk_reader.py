@@ -5,7 +5,7 @@ import json
 from llama_index.core.schema import TextNode
 
 from ...models.document import Document
-from ...services.document_processing.storage import get_chunks_artifact_path
+from ...services.document_processing.storage import read_chunks_artifact
 
 
 class IndexingInputError(Exception):
@@ -17,12 +17,11 @@ def read_chunk_nodes(document: Document) -> list[TextNode]:
 
     if not document.processed_storage_path:
         raise IndexingInputError("The document has no processed chunk artifact.")
-    path = get_chunks_artifact_path(document.processed_storage_path)
-    if not path.is_file():
-        raise IndexingInputError("The processed chunk artifact is unavailable.")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        payload = json.loads(read_chunks_artifact(document.processed_storage_path))
+    except FileNotFoundError as exc:
+        raise IndexingInputError("The processed chunk artifact is unavailable.") from exc
+    except (OSError, ValueError) as exc:
         raise IndexingInputError("The processed chunk artifact is invalid.") from exc
     if payload.get("document_id") != document.id or payload.get("workspace_id") != document.workspace_id:
         raise IndexingInputError("The processed chunk artifact does not match the document.")

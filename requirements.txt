@@ -43,6 +43,7 @@ python-docx
 # ENVIRONMENT VARIABLES
 # ==============================
 python-dotenv
+boto3
 
 # ==============================
 # AUTHENTICATION & SECURITY

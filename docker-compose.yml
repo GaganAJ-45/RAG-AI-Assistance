@@ -1,0 +1,135 @@
+x-application: &application
+  image: knowledge-assistant:local
+  build:
+    context: .
+    dockerfile: Dockerfile
+
+x-database-environment: &database-environment
+  DATABASE_URL: mysql+pymysql://${MYSQL_USER:?Set MYSQL_USER in .env.docker}:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.docker}@mysql:3306/${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env.docker}
+
+services:
+  api:
+    <<: *application
+    environment:
+      <<: *database-environment
+      ENVIRONMENT: development
+      CHROMA_MODE: http
+      CHROMA_HTTP_HOST: chromadb
+      CHROMA_HTTP_PORT: 8000
+      CHROMA_HTTP_SSL: "false"
+      UPLOAD_STORAGE_ROOT: /app/storage/uploads
+      PROCESSED_STORAGE_ROOT: /app/storage/processed
+      CHROMA_PERSIST_DIRECTORY: /app/storage/chroma_db
+      PORT: 8000
+      STORAGE_BACKEND: local
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env.docker}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:?Set GOOGLE_API_KEY in .env.docker}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-3072}
+      GEMINI_LLM_MODEL: ${GEMINI_LLM_MODEL:?Set GEMINI_LLM_MODEL in .env.docker}
+      GEMINI_TEMPERATURE: ${GEMINI_TEMPERATURE:-0.2}
+      GEMINI_MAX_OUTPUT_TOKENS: ${GEMINI_MAX_OUTPUT_TOKENS:-2048}
+      GEMINI_LLM_TIMEOUT_SECONDS: ${GEMINI_LLM_TIMEOUT_SECONDS:-60}
+      CHROMA_COLLECTION_NAME: ${CHROMA_COLLECTION_NAME:-knowledge_chunks_v1}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-20}
+      MAX_UPLOAD_FILES: ${MAX_UPLOAD_FILES:-10}
+      CHUNK_SIZE_TOKENS: ${CHUNK_SIZE_TOKENS:-512}
+      CHUNK_OVERLAP_TOKENS: ${CHUNK_OVERLAP_TOKENS:-50}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-32}
+      DEFAULT_TOP_K: ${DEFAULT_TOP_K:-5}
+      MAX_TOP_K: ${MAX_TOP_K:-10}
+      RETRIEVAL_RELEVANCE_THRESHOLD: ${RETRIEVAL_RELEVANCE_THRESHOLD:-}
+      SEARCH_MAX_QUERY_LENGTH: ${SEARCH_MAX_QUERY_LENGTH:-1000}
+      RAG_MAX_CONTEXT_CHUNKS: ${RAG_MAX_CONTEXT_CHUNKS:-5}
+      RAG_MAX_CONTEXT_CHARACTERS: ${RAG_MAX_CONTEXT_CHARACTERS:-20000}
+      RAG_NO_ANSWER_MESSAGE: ${RAG_NO_ANSWER_MESSAGE:-I could not find enough information in your selected documents to answer this question.}
+      RAG_MAX_HISTORY_TURNS: ${RAG_MAX_HISTORY_TURNS:-4}
+      RAG_MAX_HISTORY_CHARACTERS: ${RAG_MAX_HISTORY_CHARACTERS:-8000}
+      CHAT_HISTORY_MAX_MESSAGES: ${CHAT_HISTORY_MAX_MESSAGES:-10}
+      CHAT_HISTORY_MAX_CHARACTERS: ${CHAT_HISTORY_MAX_CHARACTERS:-12000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      AUTH_RATE_LIMIT_PER_WINDOW: ${AUTH_RATE_LIMIT_PER_WINDOW:-10}
+      REGISTRATION_RATE_LIMIT_PER_WINDOW: ${REGISTRATION_RATE_LIMIT_PER_WINDOW:-5}
+      EXPENSIVE_OPERATION_RATE_LIMIT_PER_WINDOW: ${EXPENSIVE_OPERATION_RATE_LIMIT_PER_WINDOW:-30}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - app_storage:/app/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  migrate:
+    <<: *application
+    working_dir: /app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment:
+      <<: *database-environment
+      ENVIRONMENT: development
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env.docker}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env.docker}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env.docker}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env.docker}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    expose:
+      - "3306"
+    healthcheck:
+      # Server liveness only. The migration service verifies authenticated access.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  chromadb:
+    image: chromadb/chroma:1.5.9
+    command: ["run", "--path", "/data", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma_data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      # The Debian-based Chroma image has Bash, but no Python or curl.
+      # Check the HTTP status, not just whether the TCP port is open.
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8000;
+          printf 'GET /api/v2/heartbeat HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3;
+          IFS=' ' read -r -t 3 protocol status rest <&3;
+          [[ "$$status" == 200 ]]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  mysql_data:
+  chroma_data:
+  app_storage:

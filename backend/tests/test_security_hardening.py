@@ -3,7 +3,10 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
+from sqlalchemy.exc import SQLAlchemyError
 
+from backend.app.api.routes import auth
 from backend.app.core.config import settings
 from backend.app.core.security import AUTH_COOKIE_NAME
 from backend.tests.test_auth import registration_payload
@@ -14,6 +17,26 @@ from backend.tests.test_documents import (
 )
 
 pytest_plugins = ("backend.tests.test_auth", "backend.tests.test_documents")
+
+
+@pytest.mark.parametrize("error, status", [(SQLAlchemyError, 503), (RuntimeError, 500)])
+def test_request_failures_keep_sensitive_values_out_of_logs(
+    client, monkeypatch, caplog, error, status
+) -> None:
+    def fail(*args, **kwargs):
+        raise error("private-query-marker")
+
+    monkeypatch.setattr(auth, "authenticate_user", fail)
+    response = client.post(
+        "/api/v1/auth/login",
+        json=registration_payload(),
+        headers={"X-Request-ID": "untrusted-request-marker"},
+    )
+    assert response.status_code == status
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-request-id"] != "untrusted-request-marker"
+    assert "private-query-marker" not in response.text + caplog.text
+    assert "untrusted-request-marker" not in caplog.text
 
 
 def test_invalid_expired_and_missing_tokens_are_rejected(client, monkeypatch) -> None:

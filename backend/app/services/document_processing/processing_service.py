@@ -5,12 +5,13 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from ...core.config import get_upload_root
 from ...models.document import Document
 from ...models.document_processing_job import DocumentProcessingJob
 from ...repositories.document_processing_repository import DocumentProcessingRepository
 from ...schemas.document import ProcessingJobResponse, ProcessingStatusResponse
 from ..activity_service import record_activity
-from ..document_service import _safe_storage_path
+from ..blob_storage import get_blob_storage
 from .chunking import build_chunks
 from .extraction import ProcessingExtractionError, extract_document
 from .storage import write_chunks_artifact
@@ -86,7 +87,7 @@ def _failure_details(error: Exception) -> tuple[str, str]:
     if isinstance(error, ProcessingExtractionError):
         return error.code, str(error)
     if isinstance(error, ValueError):
-        return "processing_configuration_error", str(error)
+        return "processing_configuration_error", "Check the document and chunking settings."
     if isinstance(error, OSError):
         return "storage_error", "The processed document could not be stored safely."
     return "processing_failed", "The document could not be processed."
@@ -105,13 +106,18 @@ def process_document_job(
         document = session.get(Document, job.document_id)
         if document is None:
             return
+        source_path = None
+        source_storage = None
         try:
             job.current_stage = "extracting"
             session.commit()
-            source_path = _safe_storage_path(document.storage_path)
-            if not source_path.is_file():
-                raise OSError("The original document is no longer available.")
+            source_storage = get_blob_storage("uploads")
+            source_path = source_storage.materialize(
+                document.storage_path, get_upload_root() / ".cache"
+            )
             extracted = extract_document(source_path, document.file_type)
+            if source_storage.remote:
+                source_path.unlink(missing_ok=True)
 
             job.current_stage = "chunking"
             job.extracted_character_count = extracted.character_count
@@ -154,9 +160,11 @@ def process_document_job(
                 description=f"Processed document {document.original_filename}.",
             )
             session.commit()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - record failures from all document parsers
+            if source_storage is not None and source_storage.remote and source_path is not None:
+                source_path.unlink(missing_ok=True)
             code, message = _failure_details(error)
-            logger.exception("Document processing job %s failed", job_id)
+            logger.error("Document processing job %s failed code=%s", job_id, code)
             document.status = "failed"
             document.processing_error = message[:1000]
             job.status = "failed"

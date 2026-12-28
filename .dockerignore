@@ -1,0 +1,35 @@
+# Only send the files the application image needs.
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!alembic.ini
+!AGENTS.md
+!DESIGN.md
+!README.md
+!.env.example
+!.env.docker.example
+!backend/app/**/*.py
+!backend/migrations/**/*.py
+!backend/migrations/script.py.mako
+!frontend/index.html
+!frontend/assets/**/*.js
+!frontend/assets/**/*.css
+
+# Keep generated or local files out even under an allowed source path.
+**/.git/**
+**/.venv/**
+**/venv/**
+**/env/**
+**/node_modules/**
+**/storage/**
+**/tmp/**
+**/temp/**
+**/uploads/**
+**/.idea/**
+**/.vscode/**
+**/__pycache__/**
+**/.env
+**/.env.*
+!.env.example
+!.env.docker.example

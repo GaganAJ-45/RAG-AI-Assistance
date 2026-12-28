@@ -25,6 +25,7 @@ from ..services.workspace_permission_service import (
     get_workspace_access,
 )
 from .activity_service import record_activity
+from .blob_storage import BlobStorageError, get_blob_storage
 from .document_processing.storage import remove_chunks_artifact
 
 logger = logging.getLogger(__name__)
@@ -197,15 +198,20 @@ async def upload_document(
 
         stored_filename = f"{uuid.uuid4().hex}{extension}"
         relative_path = Path("workspaces") / str(workspace.id) / stored_filename
-        final_path = _safe_storage_path(relative_path.as_posix())
-        final_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary_path.replace(final_path)
+        relative_key = relative_path.as_posix()
+        storage = get_blob_storage("uploads")
+        if storage.remote:
+            storage.put_file(temporary_path, relative_key)
+        else:
+            final_path = _safe_storage_path(relative_key)
+            final_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary_path.replace(final_path)
         document = Document(
             workspace_id=workspace.id,
             uploaded_by=uploader.id,
             original_filename=original_filename,
             stored_filename=stored_filename,
-            storage_path=relative_path.as_posix(),
+            storage_path=relative_key,
             file_type=file_type,
             mime_type=mime_type,
             file_size=file_size,
@@ -296,9 +302,12 @@ def get_download_path(
     document = DocumentRepository(session).get_in_workspace(workspace_id, document_id)
     if document is None:
         raise WorkspaceNotFoundError
-    path = _safe_storage_path(document.storage_path)
-    if not path.is_file():
-        raise StoragePathError("The document file is no longer available.")
+    try:
+        path = get_blob_storage("uploads").materialize(
+            document.storage_path, get_upload_root()
+        )
+    except (BlobStorageError, OSError) as exc:
+        raise StoragePathError("The document file is no longer available.") from exc
     return document, path
 
 
@@ -312,15 +321,19 @@ def delete_document(
     document = repository.get_in_workspace(workspace_id, document_id)
     if document is None:
         raise WorkspaceNotFoundError
-    path = _safe_storage_path(document.storage_path)
+    storage = get_blob_storage("uploads")
+    path = _safe_storage_path(document.storage_path) if not storage.remote else None
     try:
         delete_document_vectors(
             workspace_id=document.workspace_id, document_id=document.id
         )
         remove_chunks_artifact(document.processed_storage_path)
-        path.unlink(missing_ok=True)
-    except (OSError, ValueError) as exc:
-        logger.error("Unable to remove stored document %s: %s", document.id, exc)
+        if storage.remote:
+            storage.delete(document.storage_path)
+        else:
+            path.unlink(missing_ok=True)
+    except (BlobStorageError, OSError, ValueError) as exc:
+        logger.error("Unable to remove stored document %s type=%s", document.id, type(exc).__name__)
         raise DocumentStorageError("The document could not be removed safely.") from exc
     except ChromaStorageError as exc:
         logger.error("Unable to remove vectors for document %s", document.id)

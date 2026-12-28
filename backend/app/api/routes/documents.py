@@ -15,12 +15,14 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTask
 
 from ...core.config import settings
 from ...core.rate_limit import enforce_rate_limit
 from ...database.connection import get_db
 from ...models.user import User
 from ...schemas.document import DocumentListResponse, DocumentResponse, UploadResult
+from ...services.blob_storage import BlobStorageError
 from ...services.document_service import (
     DocumentStorageError,
     DocumentUploadError,
@@ -56,6 +58,10 @@ def _not_found(message: str = "Document not found.") -> HTTPException:
 
 def _permission_denied() -> HTTPException:
     return HTTPException(status_code=403, detail="You do not have permission for this action.")
+
+
+def _remove_temporary_download(path) -> None:
+    path.unlink(missing_ok=True)
 
 
 @router.post("", response_model=UploadResult, status_code=status.HTTP_201_CREATED)
@@ -96,6 +102,10 @@ async def upload(
         raise HTTPException(status_code=415, detail=str(exc)) from None
     except DocumentUploadError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+    except BlobStorageError:
+        raise HTTPException(
+            status_code=503, detail="Document storage is temporarily unavailable."
+        ) from None
 
 
 @router.get("", response_model=DocumentListResponse)
@@ -108,7 +118,7 @@ def list_all(
     search: str | None = Query(default=None, max_length=100),
     file_type: Literal["PDF", "DOCX", "TXT"] | None = None,
     status_filter: Literal[
-        "uploaded", "pending", "processing", "completed", "failed"
+        "uploaded", "pending", "processing", "chunked", "completed", "failed"
     ] | None = Query(default=None, alias="status"),
     sort_order: Literal["asc", "desc"] = Query(default="desc"),
 ) -> DocumentListResponse:
@@ -164,7 +174,12 @@ def download(
         raise _not_found() from None
     except StoragePathError:
         raise _not_found("The document file is unavailable.") from None
-    return FileResponse(path, media_type=document.mime_type, filename=document.original_filename)
+    response = FileResponse(
+        path, media_type=document.mime_type, filename=document.original_filename
+    )
+    if settings.storage_backend.lower() == "s3":
+        response.background = BackgroundTask(_remove_temporary_download, path)
+    return response
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

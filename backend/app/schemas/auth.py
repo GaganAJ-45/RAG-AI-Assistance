@@ -1,6 +1,6 @@
 """Authentication request and response schemas."""
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from .user import UserResponse
 
@@ -38,8 +38,6 @@ class RegisterRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     """Validated login payload."""
-
-    model_config = ConfigDict(str_strip_whitespace=True)
 
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)

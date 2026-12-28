@@ -28,14 +28,32 @@ class ChromaService:
         collection_name: str,
         embedding_model_name: str,
         configured_dimensions: int | None,
+        mode: str = "persistent",
+        http_host: str = "localhost",
+        http_port: int = 8000,
+        http_ssl: bool = False,
+        http_api_key: str | None = None,
     ) -> None:
-        persist_directory.mkdir(parents=True, exist_ok=True)
-        self.client = chromadb.PersistentClient(path=str(persist_directory))
-        existing_collections = self.client.list_collections()
-        self.collection_was_existing = any(
-            (item.name if hasattr(item, "name") else item) == collection_name
-            for item in existing_collections
-        )
+        if mode.lower() in {"http", "server", "remote"}:
+            headers = {"Authorization": f"Bearer {http_api_key}"} if http_api_key else None
+            self.client = chromadb.HttpClient(
+                host=http_host,
+                port=http_port,
+                ssl=http_ssl,
+                headers=headers,
+            )
+            self.collection_was_existing = collection_name in {
+                item.name if hasattr(item, "name") else item
+                for item in self.client.list_collections()
+            }
+        else:
+            persist_directory.mkdir(parents=True, exist_ok=True)
+            self.client = chromadb.PersistentClient(path=str(persist_directory))
+            existing_collections = self.client.list_collections()
+            self.collection_was_existing = any(
+                (item.name if hasattr(item, "name") else item) == collection_name
+                for item in existing_collections
+            )
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={
@@ -173,6 +191,11 @@ def get_chroma_service(
     collection_name: str,
     embedding_model_name: str,
     configured_dimensions: int | None,
+    mode: str = "persistent",
+    http_host: str = "localhost",
+    http_port: int = 8000,
+    http_ssl: bool = False,
+    http_api_key: str | None = None,
 ) -> ChromaService:
     """Reuse one persistent client per configured collection in this process."""
 
@@ -181,6 +204,11 @@ def get_chroma_service(
         collection_name=collection_name,
         embedding_model_name=embedding_model_name,
         configured_dimensions=configured_dimensions,
+        mode=mode,
+        http_host=http_host,
+        http_port=http_port,
+        http_ssl=http_ssl,
+        http_api_key=http_api_key,
     )
 
 
@@ -192,6 +220,11 @@ def configured_chroma_service() -> ChromaService:
         settings.chroma_collection_name,
         settings.gemini_embedding_model,
         settings.gemini_embedding_dimensions,
+        settings.chroma_mode,
+        settings.chroma_http_host,
+        settings.chroma_http_port,
+        settings.chroma_http_ssl,
+        settings.chroma_http_api_key,
     )
 
 

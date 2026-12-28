@@ -1,26 +1,24 @@
+"""Local operator diagnostic. Never print private vectors, metadata or text."""
+
 import chromadb
 
-client = chromadb.PersistentClient(
-    path="storage/chroma_db"
-)
+from backend.app.core.config import get_chroma_persist_directory, settings
 
-collection = client.get_collection(
-    name="knowledge_chunks_v1"
-)
 
-results = collection.get(
-    include=["documents", "metadatas"]
-)
+def main() -> int:
+    directory = get_chroma_persist_directory()
+    if settings.chroma_mode != "persistent" or not (directory / "chroma.sqlite3").is_file():
+        print("No local persistent Chroma database configured.")
+        return 1
+    try:
+        client = chromadb.PersistentClient(path=str(directory))
+        collection = client.get_collection(name=settings.chroma_collection_name)
+        print("Total indexed chunks:", collection.count())
+        return 0
+    except Exception as exc:  # noqa: BLE001 - omit private store details from CLI output
+        print("Collection check failed:", type(exc).__name__)
+        return 1
 
-for document, metadata in zip(
-    results["documents"],
-    results["metadatas"]
-):
-    print("\n--------------------------------")
-    print("Workspace ID:", metadata["workspace_id"])
-    print("Document ID:", metadata["document_id"])
-    print("Filename:", metadata["filename"])
-    print("Chunk Index:", metadata["chunk_index"])
-    print("Page:", metadata.get("page_number"))
-    print("\nChunk Text:")
-    print(document)
+
+if __name__ == "__main__":
+    raise SystemExit(main())

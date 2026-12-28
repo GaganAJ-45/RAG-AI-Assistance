@@ -47,7 +47,7 @@ def client() -> Generator[TestClient, None, None]:
 
 def registration_payload(email: str = "user@example.com") -> dict[str, str]:
     return {
-        "full_name": "Gagan A J",
+        "full_name": "Example User",
         "email": email,
         "password": "StrongPassword123!",
     }
@@ -88,6 +88,16 @@ def test_weak_registration_password_is_rejected(client: TestClient) -> None:
     )
 
     assert response.status_code == 422
+    assert "weakpassword" not in response.text
+
+
+def test_password_whitespace_is_significant(client: TestClient) -> None:
+    payload = registration_payload()
+    payload["password"] = " " + payload["password"] + " "
+    assert client.post("/api/v1/auth/register", json=payload).status_code == 201
+    assert client.post("/api/v1/auth/login", json=payload).status_code == 200
+    payload["password"] = payload["password"].strip()
+    assert client.post("/api/v1/auth/login", json=payload).status_code == 401
 
 
 def test_login_sets_cookie_and_current_user_is_protected(client: TestClient) -> None:

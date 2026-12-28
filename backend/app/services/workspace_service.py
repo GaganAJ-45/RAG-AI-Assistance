@@ -22,6 +22,7 @@ from ..schemas.workspace import (
     WorkspaceUpdateRequest,
 )
 from .activity_service import record_activity
+from .blob_storage import BlobStorageError, get_blob_storage
 from .document_processing.storage import remove_chunks_artifact
 from .document_service import DocumentStorageError, _safe_storage_path
 from .workspace_permission_service import (
@@ -179,8 +180,12 @@ def delete_workspace(session: Session, *, workspace_id: int, user_id: int) -> No
                 workspace_id=document.workspace_id, document_id=document.id
             )
             remove_chunks_artifact(document.processed_storage_path)
-            _safe_storage_path(document.storage_path).unlink(missing_ok=True)
-    except (OSError, ValueError, ChromaStorageError) as exc:
+            storage = get_blob_storage("uploads")
+            if storage.remote:
+                storage.delete(document.storage_path)
+            else:
+                _safe_storage_path(document.storage_path).unlink(missing_ok=True)
+    except (BlobStorageError, OSError, ValueError, ChromaStorageError) as exc:
         session.rollback()
         raise DocumentStorageError(
             "The workspace could not be removed safely because stored document data could not be cleaned up."

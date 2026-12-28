@@ -94,6 +94,9 @@ def test_supported_documents_are_extracted_chunked_and_stored(document_context) 
             assert all(chunk["metadata"]["document_id"] == document_id for chunk in artifact["chunks"])
             if file_type == "PDF":
                 assert artifact["chunks"][0]["metadata"]["page_number"] == 1
+        listing = owner.get(f"/api/v1/workspaces/{workspace['id']}/documents?status=chunked")
+        assert listing.status_code == 200
+        assert listing.json()["total"] == len(sources)
     finally:
         settings.processed_storage_root = old_processed_root
 

@@ -19,6 +19,7 @@ def get_engine() -> Engine:
         _engine = create_engine(
             require_database_url(),
             pool_pre_ping=True,
+            hide_parameters=True,
         )
     return _engine
 

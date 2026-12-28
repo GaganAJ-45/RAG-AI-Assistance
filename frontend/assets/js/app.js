@@ -56,6 +56,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const showAuth = (view = "login", message = "") => {
         authShell.hidden = false;
         appShell.hidden = true;
+        if (currentUser) {
+            // Drop the previous account's DOM, drafts, pollers and cached sessions.
+            window.history.replaceState(null, "", window.location.pathname);
+            window.location.reload();
+            return;
+        }
         const isRegister = view === "register";
         loginForm.hidden = isRegister;
         registerForm.hidden = !isRegister;
@@ -135,6 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
         setFormBusy(loginForm, true, "Sign in");
         try {
             const result = await apiRequest(`${AUTH_API}/login`, { method: "POST", body: JSON.stringify({ email, password }) });
+            loginForm.reset();
             showDashboard(result.user);
         } catch (error) {
             setMessage(loginForm, error.status === 503 ? "Authentication is temporarily unavailable." : error.message);
@@ -155,6 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 method: "POST",
                 body: JSON.stringify({ full_name: registration.fullName, email: registration.email, password: registration.password }),
             });
+            registerForm.reset();
             loginForm.querySelector("[name='email']").value = registration.email;
             showAuth("login", "Account created. Sign in to continue.");
         } catch (error) {
@@ -1635,10 +1643,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 method: "POST",
                 headers: { "X-CSRF-Token": csrfToken() },
             });
-        } catch {
-            // Clear the local view even if the server session has already expired.
+        } catch (error) {
+            if (error.status !== 401) {
+                window.alert("Log out could not be confirmed. Refresh the page and try again.");
+                return;
+            }
         }
-        showAuth("login", "You have been logged out.");
+        showAuth();
     });
 
     document.querySelectorAll("[data-start-chat], [data-new-chat]").forEach((button) => button.addEventListener("click", startNewChat));

@@ -1,88 +1,155 @@
 # Knowledge Assistant
 
-Knowledge Assistant is a planned AI-powered, multi-purpose knowledge-management and conversational assistant. Individuals and organisations will be able to create private workspaces, upload documents and ask grounded questions about their information using Retrieval-Augmented Generation (RAG).
+Knowledge Assistant lets you upload documents to private workspaces, search them by meaning and ask questions with references to the original material. Share a workspace with registered users while keeping each person's conversations private.
 
-The product is not limited to employees, companies or a particular document category. Planned personas include students studying from textbooks and notes, employees using workplace documentation, developers exploring technical documentation, researchers analysing papers, teachers managing educational materials, individuals managing personal documents and businesses managing organisational knowledge. These are use cases, not hardcoded account types.
+## What works today
 
-## Planned capabilities
+- Register and sign in with email and password. The dashboard shows workspace counts and the four latest activity events.
+- Create, edit, share and delete workspaces. Owners manage membership. Owners and editors upload, process, index and delete documents. All members can browse, download, search and chat.
+- Upload PDF, DOCX or TXT files, check processing progress, retry failed jobs and inspect indexing history. Duplicate content is detected within each workspace.
+- Search all indexed material in a workspace or select documents. Review ranked excerpts, filenames and PDF page numbers when available.
+- Start a chat from a workspace or select one in New Chat. Reopen, rename and delete private conversations through Chat History. Follow-up questions use bounded history from MySQL.
+- Change display and chat preferences in the browser. The application serves its own HTML, CSS and JavaScript.
 
-- Multiple private workspaces / knowledge bases per user.
-- Workspace ownership, explicit sharing and owner/editor/viewer permissions.
-- PDF, DOCX and TXT document upload and processing.
-- Workspace-scoped search and grounded conversational Q&A.
-- Persistent conversations, history and traceable source references.
-- General-purpose dashboard, document management and account settings.
-- Admin-only user management, system overview and activity monitoring.
-- Secure multi-user isolation, Docker deployment and Railway readiness.
-
-The current foundation includes authentication, workspace membership permissions, secure PDF/DOCX/TXT uploads, document processing, vector indexing, workspace-scoped semantic search, grounded chat, and persistent private conversations. Processing extracts text with PyMuPDF/python-docx, cleans it, chunks it with LlamaIndex `SentenceSplitter`, and stores private chunk JSON artifacts. Indexing generates Gemini embeddings and persists deterministic, workspace-scoped vectors in ChromaDB. Search and chat embed each query with Gemini, apply a mandatory `workspace_id` Chroma metadata filter through a LlamaIndex retriever, and return source metadata from actual retrieved chunks. Chat uses Gemini through LlamaIndex `GoogleGenAI`, bounds prompt context, validates citations, loads recent messages from MySQL for follow-ups, and abstains when selected documents do not support an answer.
-
-Document processing endpoints are available under `/api/v1/workspaces/{workspace_id}/documents/{document_id}`:
-
-- `POST /process` queues extraction and chunking for an owner/editor.
-- `GET /processing` returns current status and the latest attempt.
-- `GET /processing/history` returns retry history for authorized members.
-- `POST /index` queues Gemini embedding generation and ChromaDB indexing for an owner/editor.
-- `GET /indexing` returns vector-indexing status and the latest attempt.
-- `GET /indexing-jobs` returns vector-indexing retry history for authorized members.
-
-Semantic search is available at `POST /api/v1/workspaces/{workspace_id}/search`. The request accepts a natural-language `query`, optional `top_k` (default 5, maximum 10), and optional indexed `document_ids`. Results include the document filename, file type, page number when available, chunk index, text, and a LlamaIndex similarity score derived from Chroma cosine distance. The score is a ranking signal, not a confidence probability. The endpoint requires workspace membership and never trusts client-supplied ownership fields.
-
-Grounded chat is available at `POST /api/v1/workspaces/{workspace_id}/chat`. It accepts `query`, optional `top_k`, optional indexed `document_ids`, and optional `conversation_id`. It returns `answered`, `insufficient_context`, or `no_relevant_documents` responses with backend-owned source IDs and excerpts. Recent messages are loaded server-side only from the authenticated user's selected conversation and are never treated as document evidence.
-
-Persistent conversation APIs are available at `/api/v1/workspaces/{workspace_id}/conversations`. Conversations and messages are private to their creator, even when another user shares the workspace. Chat creates a conversation on the first successful request, accepts an optional `conversation_id` for follow-ups, stores validated source metadata, and bounds MySQL-backed memory using `CHAT_HISTORY_MAX_MESSAGES` and `CHAT_HISTORY_MAX_CHARACTERS`.
-
-The dashboard timeline is backed by `GET /api/v1/activity`. It records authenticated user actions such as workspace, membership, document-processing, indexing and conversation changes, and only returns events in workspaces the caller can currently access.
-
-Apply Alembic migrations before running against MySQL:
-
-```powershell
-venv\Scripts\alembic.exe upgrade head
-```
-
-Indexing uses FastAPI in-process background tasks for the current development stage. These jobs are not durable across process restarts; the indexing service is separated so a durable worker can replace this mechanism later.
-
-## Technology and architecture
-
-- FastAPI modular monolith with separate authentication, user, workspace, document, conversation and RAG modules.
-- MySQL for users, workspaces, memberships, document metadata, conversations, messages, jobs and feedback.
-- SQLAlchemy and Alembic for relational models and migrations.
-- LlamaIndex for ingestion, chunking, indexing, retrieval and response synthesis.
-- Google Gemini for server-side generation and embeddings.
-- ChromaDB for persistent vectors and chunk metadata, filtered by authorized `workspace_id`.
-- HTML, CSS and JavaScript frontend communicating through versioned REST APIs.
-- Docker, Docker Compose and Railway deployment configuration.
-
-Each document and conversation belongs to exactly one workspace. Workspace authorization is enforced in the backend before database access or vector retrieval; frontend visibility is never treated as security.
-
-## Planned structure
+## Architecture
 
 ```text
-rag-chatbot/
-├── .agents/skills/{frontend-development,fastapi-development,mysql-database,llamaindex-rag,security-testing}/SKILL.md
-├── AGENTS.md  DESIGN.md  README.md  requirements.txt  .env.example  .gitignore
-├── Dockerfile  docker-compose.yml
-├── backend/{app/{api,core,models,schemas,repositories,services,rag,database,utils},migrations,tests}
-├── frontend/{index.html,assets/{css,js,images,icons},pages}
-├── storage/{uploads,chroma_db}
-└── docs/{architecture.md,database-schema.md,api-documentation.md}
+Browser
+  └─ FastAPI  /api/v1  → authentication and workspace access
+       ├─ SQLAlchemy + PyMySQL → MySQL 8.4 (metadata, jobs, activity and messages)
+       ├─ Private files → local directories or S3-compatible storage
+       └─ LlamaIndex → Gemini embeddings → ChromaDB
+                    → retrieved excerpts + recent history → Gemini answers
 ```
 
-This is a planned structure. Do not create every directory or source file before its feature is requested.
+The backend is a Python modular monolith. Pydantic validates inputs and configuration, Alembic manages the schema, and Argon2 and PyJWT handle passwords and signed sessions. Provider credentials stay on the server. **Data sent to Gemini** includes document chunks during indexing, queries during retrieval and selected excerpts and recent messages during generation. Use material you are permitted to process with the provider.
 
-## Development roadmap
+### Document and answer workflow
 
-1. Confirm specifications, visual system and data-isolation rules.
-2. Establish configuration, FastAPI foundations and MySQL/Alembic schema design.
-3. Implement authentication, platform roles and workspace membership authorization.
-4. Implement workspace and document management with secure uploads and processing jobs.
-5. Implement traditional LlamaIndex RAG with Gemini, persistent ChromaDB, metadata filtering and source references.
-6. Extend persistent conversations, dashboard and history with additional responsive frontend integration.
-7. Add administration, security regression tests, integration tests and observability.
-8. Containerize and prepare Railway deployment with persistent storage and health checks.
+1. Upload one file per API request. The UI queues up to ten per selection. The backend checks size, type and structure, assigns a generated storage name and records a checksum.
+2. Choose **Process**. PyMuPDF, python-docx or the text reader extracts text. LlamaIndex `SentenceSplitter` creates chunks with source metadata. Private JSON artifacts support reindexing.
+3. Choose **Index** after processing reaches `chunked`. Gemini generates batches of vectors. Chroma upserts deterministic chunk IDs and removes stale IDs after replacement.
+4. Search or send a question. The API checks membership and any selected document IDs before retrieval. The retriever filters by `workspace_id` and optional document IDs in Chroma. Similarity ranks matches. An optional threshold can exclude weak matches.
+5. Chat bounds the retrieved context and conversation history, checks cited source IDs against the supplied excerpts, and saves the exchange. Missing evidence or a model abstention produces a no-answer response. Citation validation cannot guarantee that every statement is correct.
 
-Agentic RAG may be evaluated later. It is not part of the initial implementation and no LangChain, LangGraph or other agent framework should be introduced for this specification work.
+### Repository layout
 
-## Project guidance
+```text
+backend/
+  app/
+    api/                 REST routes and authentication dependencies
+    core/                settings, security and rate limits
+    database/ models/ repositories/ schemas/
+    services/            accounts, workspaces, storage, processing and history
+    rag/                 embeddings, indexing, vector_store, retrieval, llm, generation
+  migrations/versions/   Alembic revisions
+  tests/                 isolated pytest suite
+frontend/                index.html, assets/css/style.css, assets/js/app.js
+docs/                    deployment and verification guides
+.agents/skills/          contributor guidance
+storage/                 private runtime uploads, processed chunks and Chroma (ignored)
+Dockerfile  docker-compose.yml  .dockerignore
+.env.example  .env.docker.example  requirements.txt  alembic.ini  pytest.ini
+```
 
-`AGENTS.md` is the central development instruction file. `DESIGN.md` is the visual and interaction specification. The five files under `.agents/skills/` provide focused guidance for frontend, FastAPI, MySQL, LlamaIndex RAG and security/testing work.
+## Quick start with Docker Compose
+
+Use Docker Desktop with Linux containers and Compose v2. Run these PowerShell commands from the repository root. Native Python and a separate MySQL server are unnecessary for this route.
+
+```powershell
+if (!(Test-Path .env.docker)) { Copy-Item .env.docker.example .env.docker }
+notepad .env.docker
+```
+
+Replace both MySQL password placeholders, the JWT signing key, Gemini key and generation model before the first start. Use independent random URL-safe values for each password and signing key. See [configuration](#configuration).
+
+```powershell
+docker compose --env-file .env.docker config --quiet
+docker compose --env-file .env.docker up -d --build
+docker compose --env-file .env.docker ps -a
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
+```
+
+Wait for healthy MySQL and ChromaDB, a successful `migrate` exit and a healthy API. The one-time migration service runs `alembic upgrade head` automatically. Open [Knowledge Assistant](http://127.0.0.1:8000/) and register. See the [Docker operations and Railway guide](docs/docker-railway-deployment.md) for service logs, stopping, rebuilding and storage recovery.
+
+**Keep the named volumes.** Deleting them can permanently remove accounts, chats, uploaded documents, processed chunks and embeddings.
+
+## Native Windows setup
+
+Use Python 3.13, MySQL 8.4 and PowerShell. Create a dedicated MySQL database and application user with schema migration and data privileges on that database. Run the following from the repository root. Reuse an existing virtual environment if available.
+
+```powershell
+py -3.13 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Set the MySQL URL for the database you created, the JWT secret, Gemini API key and available generation model. Confirm that the URL points to the intended development database before applying migrations.
+
+```powershell
+.\venv\Scripts\alembic.exe upgrade head
+.\venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --no-access-log
+```
+
+Open [the local app](http://127.0.0.1:8000/). Native mode uses local MySQL and private directories under `storage/`. Compose uses separate volumes. Running both requires different host ports. Use different browser profiles or hostnames to avoid cookies overlapping on the same host.
+
+## Configuration
+
+| Setting | Where and how to configure it |
+| --- | --- |
+| Native | Copy [.env.example](.env.example) to `.env`. Set `DATABASE_URL` using `mysql+pymysql` and URL-encode reserved characters in credentials. |
+| Compose | Copy [.env.docker.example](.env.docker.example) to `.env.docker`. Compose builds the database URL from `MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE`. Only MySQL receives `MYSQL_ROOT_PASSWORD`. Set `API_PORT` for an alternate host port. |
+| Authentication | Generate a unique `JWT_SECRET_KEY` per environment. The default HS256 session lifetime is 60 minutes. Keep `COOKIE_SAMESITE=lax` for same-origin use. |
+| Gemini | Set `GOOGLE_API_KEY` and `GEMINI_LLM_MODEL` to a model available to your account. The project uses `gemini-embedding-001` and 3072 dimensions for documents and queries. |
+| Storage | Native defaults to `CHROMA_MODE=persistent` and `STORAGE_BACKEND=local`. Compose sets its own private network hosts and container paths. Use a separate collection and reindex if the embedding model or dimensions change. |
+| Limits | Default upload size is 20 MiB per file. Chunk size and overlap default to 512 and 50 tokens. Search requests default to five results with a maximum of ten. Leave `RETRIEVAL_RELEVANCE_THRESHOLD` empty to keep all ranked matches. |
+| Browser and prompts | Keep `CORS_ALLOWED_ORIGINS` empty for same-origin use. The templates expose rate limits, `RAG_*` context limits and `CHAT_HISTORY_*` memory limits. |
+
+Generate each secret separately with a password manager or `python -c "import secrets; print(secrets.token_urlsafe(32))"` on a private terminal. Keep the real files out of Git, screenshots and logs.
+
+## API and first-use check
+
+- [Swagger UI](http://127.0.0.1:8000/docs), [ReDoc](http://127.0.0.1:8000/redoc) and [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) describe the running version.
+- [GET /api/v1/health](http://127.0.0.1:8000/api/v1/health) reports API liveness. It does not check MySQL, Chroma or Gemini.
+- Register and log in at `/api/v1/auth/register` and `/api/v1/auth/login`. Keep the returned cookies. For authenticated mutations, including search, chat and logout, send `X-CSRF-Token` with the value of the readable `knowledge_assistant_csrf` cookie. The UI handles this automatically.
+
+Under `/api/v1/workspaces/{workspace_id}` use these routes.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /members` | View members and permissions |
+| `POST /documents` | Upload one multipart `file` |
+| `POST /documents/{id}/process` and `POST /documents/{id}/index` | Queue extraction and indexing separately |
+| `GET /documents/{id}/processing` and `GET /documents/{id}/indexing` | Inspect progress |
+| `POST /search` and `POST /chat` | Send `query`, optional `document_ids` and `top_k`. For follow-ups include `conversation_id` in chat. |
+| `GET /conversations` and `GET /conversations/{id}` | Read your private history |
+
+For a smoke test, create a workspace, upload a short non-sensitive TXT file, process and index it, then ask about a fact from the file. Check the cited excerpt and reopen the conversation. Indexing, search and chat can consume Gemini quota.
+
+## Testing
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+.\venv\Scripts\python.exe -m ruff check backend test_gemini.py test_gemini_llm.py workspaces_info.py
+node --check frontend/assets/js/app.js
+```
+
+Node.js is only needed for the JavaScript syntax check. The backend suite uses temporary storage, in-memory test databases and mocked providers. The root Gemini scripts are separate, manual live checks. See [testing, security and performance](docs/testing-security-performance.md).
+
+## Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| API has not started | Check `docker compose --env-file .env.docker ps -a` and the migration and dependency logs. A successful migration exits with code 0. |
+| Database access denied | Verify the selected environment file, database grants and existing volume credentials. Editing initialization variables does not rotate passwords on an existing database. |
+| Login fails after switching environments | Sign in again with the account for that database. Check cookies, hostname and the signing key. |
+| No documents available for chat | Select a workspace, wait for `chunked` and then run indexing until `indexed`. Image-only PDFs require OCR outside this app. |
+| Gemini or vector error | Check the model, quota, API key, collection name and embedding dimensions. Avoid mixing incompatible vectors. |
+| Port 8000 occupied | Change `API_PORT` in Compose or pass `--port` to Uvicorn. Use that port in the links above. |
+
+## Limits and future work
+
+Processing and indexing run inside the API process. A restart can interrupt jobs. Rate limits are process-local. Durable workers, shared rate limiting, OCR, an administration console and automated cross-store recovery are future improvements. Railway deployment is documented separately and remains unverified.
+
+Contributors can find the architecture rules in [AGENTS.md](AGENTS.md) and interface conventions in [DESIGN.md](DESIGN.md).

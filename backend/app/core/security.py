@@ -59,7 +59,7 @@ def set_authentication_cookies(response: Response, token: str) -> None:
     max_age = settings.access_token_expire_minutes * 60
     common = {
         "secure": _secure_cookie(),
-        "samesite": "lax",
+        "samesite": settings.cookie_samesite,
         "max_age": max_age,
         "path": "/",
     }

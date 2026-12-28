@@ -38,20 +38,9 @@ Use a warm, editorial-inspired interface with:
 
 The design should feel like a professional knowledge-management product rather than a generic chatbot template.
 
-### Design Inspiration
+### Implementation reference
 
-Use the uploaded Claude design reference as inspiration for:
-
-- Warm colour combinations.
-- Typography hierarchy.
-- Generous spacing.
-- Card design.
-- Subtle visual contrast.
-- Clean interface composition.
-
-Do not copy the Claude logo, Anthropic branding, proprietary marks or website layouts.
-
-Create an independent visual identity for Knowledge Assistant.
+Use [the HTML shell](frontend/index.html), [shared styles](frontend/assets/css/style.css) and [interaction code](frontend/assets/js/app.js) together. Keep the application's visual identity independent. The sections below describe implemented screens and design targets. A target is not a claim of tested accessibility or browser support.
 
 ### User Experience Principles
 
@@ -103,7 +92,7 @@ Use white or another sufficiently contrasting text colour on primary buttons. Do
 | Soft Text | #8E8B82 | Captions and timestamps |
 | Text on Dark | #FAF9F5 | Text on dark surfaces |
 
-### Semantic Colours
+### Semantic colour targets
 
 | Token | Colour | Usage |
 |---|---|---|
@@ -139,9 +128,6 @@ Use white or another sufficiently contrasting text colour on primary buttons. Do
     --color-border: #E6DFD8;
     --color-border-soft: #EBE6DF;
 
-    --color-success: #5DB872;
-    --color-warning: #D4A017;
-    --color-error: #C64545;
     --color-info: #5DB8A6;
 }
 ```
@@ -168,11 +154,11 @@ Use a combination of serif display typography and modern sans-serif interface ty
 
 Use Google Fonts or locally available open-source fonts.
 
-### Typography Hierarchy
+### Typography targets
 
 | Element | Size | Weight |
 |---|---:|---:|
-| Main Page Heading | 36px | 500 |
+| Main Page Heading | 40–58px on desktop | 500 |
 | Section Heading | 28px | 500 |
 | Card Heading | 20px | 600 |
 | Subheading | 16px | 600 |
@@ -263,345 +249,60 @@ Use a 4px spacing system.
 
 ---
 
-## 6. Application Navigation
+## 6. Navigation and workspace context
 
-### Sidebar Structure
+The header contains the application mark, name and collapse control. The 258px sidebar collapses to a 78px icon rail on desktop. Hide the workspace conversation list when collapsed. Keep icon labels available to assistive technology. Navigation scrolls independently of the account controls.
 
-The sidebar should contain the following sections.
+| Area | Items in display order |
+| --- | --- |
+| Main | Dashboard, New Chat, Chat History |
+| Knowledge | Workspaces, Documents, Search |
+| This workspace | Recent conversations and a new chat action when in context |
+| Account | Settings, Help, account details and logout |
+| Workspace tabs | Overview, Documents, Search, Members, Chat history |
 
-**Brand Area**
-- Application logo or simple custom icon.
-- Application name: Knowledge Assistant.
+Highlight the active route or tab using the coral accent and a second visual cue. Workspace names come from the API. Never assume that a displayed workspace grants permission to read a private conversation. Administration screens and password changes are future work.
 
-**Main Navigation**
+## 7. Screens and interactions
 
-1. Dashboard
-2. Workspaces
-3. New Chat
-4. Chat History
-5. Documents
-6. Search
+### Sign in and registration
 
-**Administration**
+Use a centered form with visible labels, password visibility controls, field feedback and a disabled submit action while waiting. After successful registration, return the user to login. Clear submitted passwords after success. On logout, discard the current view and in-memory data. If logout cannot be confirmed, tell the user to retry.
 
-1. User Management
-2. System Overview
-3. Activity Monitoring
+### Dashboard and workspaces
 
-**Bottom Section**
+Use a dark welcome area, compact statistics and a grid of workspace cards alongside a timeline limited to four events. Each workspace card includes its name, description, current role and member count. Keep workspace creation available in the empty state.
 
-1. Settings
-2. Help
-3. User Profile
-4. Logout
+In workspace details, show owner, current role, membership count and creation date. Owners can edit the workspace and manage membership. Members can read shared material. Only owners and editors see document management actions. Keep **Start a chat** tied to this workspace.
 
-Display administrative navigation only to users with appropriate permissions.
+### Documents
 
-### Navigation Behaviour
+Offer file selection and drag-and-drop for PDF, DOCX and TXT. Show upload progress and individual outcomes. Keep processing and vector indexing status separate.
 
-- Highlight the currently active page.
-- Use consistent icons.
-- Show tooltips when the sidebar is collapsed.
-- Support mobile navigation through a drawer.
-- Keep logout accessible from the profile menu.
+| Stage | Expected interaction |
+| --- | --- |
+| Uploaded | Show file details and offer processing to authorized users |
+| Processing | Show activity and prevent duplicate processing |
+| Chunked | Enable indexing when eligible |
+| Indexing | Show progress while building vectors |
+| Indexed | Include the document in search and chat selection |
+| Failed | Explain the failure safely and offer the appropriate retry |
 
-Use a consistent outline icon library such as Lucide Icons.
+Support name, type and status filtering. Keep details and downloads available to authorized members. Confirm deletion. Never display private storage paths.
 
-Do not use emojis as substitutes for application icons.
+### Search, New Chat and sources
 
----
+Make the workspace explicit. Global New Chat uses a placeholder when no workspace is selected. A workspace action carries its selection into chat. Explain when files still need indexing. Keep document selection optional. Show ranked search excerpts with source metadata and distinguish similarity from confidence.
 
-## 7. Page Designs
+Use a multiline composer, a busy state and a visible send action. Respect Enter-to-send preferences and keep Shift+Enter available for line breaks. Differentiate user and assistant messages. Keep copy and regenerate controls accessible. Render model and document content using text nodes and the supported inline formatting. Never insert provider HTML.
 
-### 7.0 Workspace Management
+Show references alongside the answer using returned source IDs, filenames, excerpts and page numbers when present. If the answer lacks evidence, make that state visible without adding invented references.
 
-Workspaces are user-created knowledge bases and the primary navigation context. The page should provide:
+### History, settings and help
 
-- Workspace cards or a list showing name, description, document count and recent activity.
-- Create, rename, view details and delete actions, with confirmation before deletion.
-- A workspace detail view containing documents, conversations, search and access management.
-- Clear owner/editor/viewer membership indicators and an invitation or access-control entry point when implemented.
-- Empty and loading states that explain how to create a first workspace.
+Global history gathers the user's conversations across accessible workspaces. The workspace history tab and sidebar stay scoped to one workspace. Reopen a conversation using both workspace and conversation IDs. Renaming and deleting affect the user's private history.
 
-Never imply that a workspace is tied to a profession, company or fixed category. Keep workspace identifiers visible in relevant document, search and conversation contexts.
-
-### 7.1 Login Page
-
-Create a clean and professional login page.
-
-**Layout:**
-
-- Centred login card.
-- Application logo and name.
-- Welcome heading.
-- Email input.
-- Password input.
-- Show/hide password control.
-- Remember me option.
-- Login button.
-- Registration link, where registration is enabled.
-
-**Visual Style:**
-
-- Warm cream background.
-- White or light cream card.
-- Subtle border.
-- Coral primary button.
-- Clear validation messages.
-
-### 7.2 Registration Page
-
-Include:
-
-- Full name.
-- Email address.
-- Password.
-- Confirm password.
-- Registration button.
-- Link to login.
-
-Display clear validation messages for invalid input.
-
-### 7.3 Main Chat Interface
-
-This is the most important page of the application.
-
-**Layout:**
-
-The page should have three possible areas:
-
-1. Left sidebar – Navigation and conversations.
-2. Centre – Chat workspace.
-3. Right contextual panel – Sources and document references, when needed.
-
-The right panel should be optional and must not make the chat workspace unnecessarily narrow.
-
-**Empty Chat State:**
-
-When a new conversation starts:
-
-- Show a welcome heading.
-- Display a brief description of the assistant.
-- Show suggested question cards.
-- Place the message composer near the bottom.
-- Keep the interface clean and uncluttered.
-
-Example welcome text:
-
-"How can I help you today?"
-
-"Ask questions about the information in your selected workspace."
-
-Suggested questions:
-
-- Explain the key ideas in this workspace.
-- Compare the information in these documents.
-- Summarise the latest uploaded material.
-- What does the selected source say about this topic?
-
-**Chat Composer:**
-
-Include:
-
-- Multiline message input.
-- Send button.
-- Enter to send.
-- Shift + Enter for a new line.
-- Optional document selector.
-- Attachment or document-selection control, if supported by the implemented workflow.
-
-The send button should be disabled when the input is empty or a request is being submitted.
-
-**Message Display:**
-
-User messages:
-- Right-aligned or visually separated from assistant responses.
-- Clear message background.
-- Rounded corners.
-
-Assistant messages:
-- Left-aligned.
-- Clear, readable response typography.
-- Support Markdown.
-- Support headings, lists, tables and code blocks.
-- Display source references.
-- Provide message actions.
-
-**Assistant Message Actions:**
-
-- Copy response.
-- Regenerate response.
-- Helpful feedback.
-- Not helpful feedback.
-
-Do not display irrelevant controls on every small content element.
-
-### 7.4 Source References
-
-Source citations are an important feature of this RAG application.
-
-Display sources below the assistant's response.
-
-Each source item should show:
-
-- Document name.
-- Page number, when available.
-- Relevant source excerpt, when available.
-- A way to inspect the reference.
-
-Example:
-
-Sources
-
-- Research_Notes.pdf — Page 12
-- Project_Requirements.docx — Section: Scope
-
-Use a subtle card or expandable reference panel.
-
-Source references must be visually distinct from the generated answer.
-
-Do not display fabricated citations. Only show references returned by the backend.
-
-### 7.5 Chat History
-
-Display previous conversations in the sidebar or a dedicated history page.
-
-Features:
-
-- Conversation title.
-- Last updated time.
-- Search conversations.
-- Rename conversation.
-- Delete conversation.
-- Start a new conversation.
-
-Use a compact, readable list layout.
-
-### 7.6 Document Management Page
-
-Create a dedicated page to manage documents in the currently selected workspace.
-
-**Page Header:**
-- Heading: Documents.
-- Short description.
-- Upload Documents button.
-
-**Upload Area:**
-
-Provide a drag-and-drop area.
-
-Supported file formats:
-
-- PDF
-- DOCX
-- TXT
-
-Display:
-- Supported formats.
-- Maximum upload size configured by the backend.
-- Upload progress.
-- Validation errors.
-
-**Document List:**
-
-Show the following information:
-
-| Column | Description |
-|---|---|
-| Document | File name and icon |
-| Type | PDF, DOCX or TXT |
-| Workspace | Workspace name |
-| Uploaded By | User name |
-| Upload Date | Date and time |
-| Processing Status | Current status |
-| Actions | View, reprocess or delete |
-
-**Processing Status:**
-
-Use badges for:
-
-- Uploaded
-- Processing
-- Completed
-- Failed
-
-Use consistent semantic colours.
-
-**Document Actions:**
-
-- View details.
-- Reprocess document.
-- Delete document.
-- Search documents.
-- Filter by type and status.
-- Keep all document actions scoped to a workspace the current user is authorized to access.
-
-Display a confirmation dialog before destructive actions.
-
-### 7.7 General Dashboard
-
-Create a general-purpose dashboard for every authenticated user. Show workspace count, document count, recent conversations, recent uploads, processing status and recent activity. Do not assume the user is an employee or display company-only statistics.
-
-### 7.8 Admin Dashboard
-
-The admin dashboard should provide a quick overview of application activity.
-
-**Statistics Cards:**
-
-- Total Users.
-- Total Documents.
-- Total Conversations.
-- Successfully Processed Documents.
-- Failed Document Processing Jobs.
-
-**Additional Sections:**
-
-- Recent uploads.
-- Recently registered users.
-- Recent system activity.
-- Document processing statistics.
-
-Use simple charts and tables only where they improve understanding.
-
-Avoid unnecessary decorative dashboards.
-
-### 7.9 User Management
-
-Admin-only page.
-
-Display:
-
-- User name.
-- Email.
-- Role.
-- Account status.
-- Registration date.
-- Available actions.
-
-Actions:
-
-- View user details.
-- Change role.
-- Activate or deactivate an account.
-- Delete user, subject to application rules.
-
-Use confirmation dialogs for destructive actions.
-
-### 7.10 Settings Page
-
-Organise settings into clear sections.
-
-Possible sections:
-
-- User profile.
-- Account settings.
-- Password change.
-- Appearance.
-- Chat preferences.
-
-Only show settings that the application actually implements.
-
----
+Settings displays account details, security information, appearance and chat preferences. Browser storage holds preferences only. The detailed-response setting is saved locally and currently has no server-side effect. Help provides usage guidance.
 
 ## 8. Reusable Component Library
 
@@ -699,7 +400,7 @@ Examples:
 - No conversations found.
 - No documents uploaded.
 - No search results.
-- No admin activity.
+- No recent activity.
 
 Explain what the user can do next.
 
@@ -734,38 +435,14 @@ The application must work properly on desktop, tablet and mobile.
 
 ### Breakpoints
 
-| Device | Width |
-|---|---|
-| Mobile | Below 768px |
-| Tablet | 768px–1024px |
-| Desktop | Above 1024px |
+| CSS width | Behavior to preserve |
+| --- | --- |
+| Above 1100px | Multi-column dashboard and expanded or collapsed sidebar |
+| Up to 1100px | Reduce columns and spacing as available width decreases |
+| Up to 820px | Drawer navigation, backdrop and stacked content |
+| Up to 560px | Compact spacing, wrapped controls and readable single-column content |
 
-### Desktop
-
-- Full sidebar.
-- Main chat workspace.
-- Optional right-side source panel.
-- Multi-column dashboard cards.
-- Full document table.
-
-### Tablet
-
-- Collapsible sidebar.
-- Reduced spacing.
-- Two-column dashboard cards.
-- Adapted document table.
-
-### Mobile
-
-- Sidebar becomes a slide-out navigation drawer.
-- Main chat occupies the available screen.
-- Message composer remains easily accessible.
-- Document tables become stacked cards or horizontally scrollable containers.
-- Dashboard statistics become a single-column layout.
-- Source panel becomes an expandable section or drawer.
-- Buttons and input controls must remain touch-friendly.
-
-Do not simply shrink the desktop interface. Rearrange components appropriately for mobile.
+Check long filenames, workspace names, source excerpts and multiline messages at each breakpoint. Ensure the composer, dialogs, account controls and file actions remain reachable by keyboard and touch. Respect reduced-motion preferences.
 
 ---
 
@@ -882,11 +559,7 @@ Avoid mixing unrelated icon styles.
 
 ### Data Display
 
-The frontend must use real backend responses once the API is integrated.
-
-During initial UI development, temporary mock data may be used, but it must be clearly separated from production API integration.
-
-Do not permanently hardcode sample users, conversations, documents or dashboard statistics.
+Use actual API data for all live screens. Keep synthetic fixtures in tests. Do not hardcode sample users, conversations, documents or dashboard statistics.
 
 ---
 
