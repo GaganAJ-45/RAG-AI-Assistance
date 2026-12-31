@@ -2,10 +2,12 @@ name: Knowledge Assistant CI/CD
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
 
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
   workflow_dispatch:
 
@@ -67,3 +69,80 @@ jobs:
             gaganaj45/knowledge-assistant:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+  deploy:
+    name: Deploy to Railway
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Redeploy Railway service
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+          RAILWAY_ENVIRONMENT_ID: ${{ secrets.RAILWAY_ENVIRONMENT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          token = os.environ["RAILWAY_TOKEN"].strip()
+          service_id = os.environ["RAILWAY_SERVICE_ID"].strip()
+          environment_id = os.environ["RAILWAY_ENVIRONMENT_ID"].strip()
+
+          query = """
+          mutation($serviceId: String!, $environmentId: String!) {
+            serviceInstanceRedeploy(
+              serviceId: $serviceId,
+              environmentId: $environmentId
+            )
+          }
+          """
+
+          payload = {
+              "query": query,
+              "variables": {
+                  "serviceId": service_id,
+                  "environmentId": environment_id,
+              },
+          }
+
+          request = urllib.request.Request(
+              "https://backboard.railway.com/graphql/v2",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "Accept": "application/json",
+                  "User-Agent": "knowledge-assistant-github-actions/1.0",
+                  "Project-Access-Token": token,
+              },
+              method="POST",
+          )
+
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as error:
+              body = error.read().decode("utf-8", errors="replace")
+              print(f"Railway returned HTTP {error.code}")
+              print(body[:2000])
+              raise SystemExit(1)
+
+          if result.get("errors"):
+              for error in result["errors"]:
+                  print(error.get("message", "Railway deployment failed"))
+              raise SystemExit(1)
+
+          deployment_id = (
+              result.get("data", {})
+              .get("serviceInstanceRedeploy")
+          )
+
+          if not deployment_id:
+              raise SystemExit("Railway did not return a deployment ID.")
+
+          print("Railway deployment triggered:", deployment_id)
+          PY
