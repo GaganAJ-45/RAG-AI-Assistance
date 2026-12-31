@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   verify:
+    name: Verify Railway Connection
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -21,6 +22,7 @@ jobs:
           python - <<'PY'
           import json
           import os
+          import urllib.error
           import urllib.request
 
           required = [
@@ -28,9 +30,18 @@ jobs:
               "RAILWAY_SERVICE_ID",
               "RAILWAY_ENVIRONMENT_ID",
           ]
+
+          config = {}
           for name in required:
-              if not os.environ.get(name):
-                  raise SystemExit(f"Missing GitHub secret or variable: {name}")
+              value = os.environ.get(name, "").strip()
+              if not value:
+                  raise SystemExit(f"Missing GitHub secret: {name}")
+              config[name] = value
+
+          def redact(text):
+              for value in config.values():
+                  text = text.replace(value, "[REDACTED]")
+              return text
 
           query = """
           query($serviceId: String!, $environmentId: String!) {
@@ -50,35 +61,55 @@ jobs:
           payload = {
               "query": query,
               "variables": {
-                  "serviceId": os.environ["RAILWAY_SERVICE_ID"],
-                  "environmentId": os.environ["RAILWAY_ENVIRONMENT_ID"],
+                  "serviceId": config["RAILWAY_SERVICE_ID"],
+                  "environmentId": config["RAILWAY_ENVIRONMENT_ID"],
               },
           }
 
           request = urllib.request.Request(
               "https://backboard.railway.com/graphql/v2",
-              data=json.dumps(payload).encode(),
+              data=json.dumps(payload).encode("utf-8"),
               headers={
                   "Content-Type": "application/json",
-                  "Project-Access-Token": os.environ["RAILWAY_TOKEN"],
+                  "Accept": "application/json",
+                  "User-Agent": "knowledge-assistant-github-actions/1.0",
+                  "Project-Access-Token": config["RAILWAY_TOKEN"],
               },
               method="POST",
           )
 
-          with urllib.request.urlopen(request, timeout=30) as response:
-              result = json.load(response)
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+          except urllib.error.HTTPError as error:
+              body = error.read().decode("utf-8", errors="replace")
+              print(f"Railway returned HTTP {error.code}")
+              print(redact(body)[:2000])
+              raise SystemExit(1)
+          except urllib.error.URLError as error:
+              print("Could not connect to Railway.")
+              print(redact(str(error.reason)))
+              raise SystemExit(1)
+          except TimeoutError:
+              raise SystemExit("Railway request timed out.")
+          except json.JSONDecodeError:
+              raise SystemExit("Railway returned an invalid JSON response.")
 
           if result.get("errors"):
               for error in result["errors"]:
-                  print(error.get("message", "Railway API error"))
+                  print(redact(error.get("message", "Railway API error")))
               raise SystemExit(1)
 
-          service = result.get("data", {}).get("serviceInstance")
+          data = result.get("data") or {}
+          service = data.get("serviceInstance")
           if not service:
               raise SystemExit("Railway service was not found.")
 
           print("Connected to:", service["serviceName"])
+
           deployment = service.get("latestDeployment")
           if deployment:
               print("Latest deployment status:", deployment["status"])
+          else:
+              print("Service access verified. No deployment found.")
           PY
